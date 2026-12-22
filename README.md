@@ -42,7 +42,7 @@ In **Start → Atlante** è disponibile l'anteprima di tutte le creature, con mi
 
 ### Musica contestuale
 
-In **Start → Musiche**, premi **Attiva musica**: il browser richiede un gesto esplicito prima della riproduzione. La modalità automatica segue la scena; il selettore permette di scegliere una traccia o tornare al contesto. I cambi usano una dissolvenza incrociata di 1,5 secondi. Attualmente spazio e superficie usano `calm`; l'interfaccia del direttore prevede anche `orbit` → `calm`, `multiverse`/`wormhole` → `exploratory`, `battle` → `aggressive` e `chase`/`high-entropy` → `fast`. Questi ultimi stati non sono ancora presenti nel gioco e dovranno chiamare `AudioDirector.setContext` quando saranno implementati.
+La musica prova ad avviarsi automaticamente all'apertura. Se il browser blocca l'audio automatico, tocca lo schermo o premi un tasto per avviarla. In **Start → Musiche** puoi disattivarla, riattivarla e scegliere una traccia; la modalità automatica segue la scena. I cambi usano una dissolvenza incrociata di 1,5 secondi. Attualmente spazio e superficie usano `calm`; l'interfaccia del direttore prevede anche `orbit` → `calm`, `multiverse`/`wormhole` → `exploratory`, `battle` → `aggressive` e `chase`/`high-entropy` → `fast`. Questi ultimi stati non sono ancora presenti nel gioco e dovranno chiamare `AudioDirector.setContext` quando saranno implementati.
 
 Senza risorse audio, il sequencer Web Audio genera quattro composizioni deterministiche di circa tre minuti, con sezioni, modulazioni e variazioni. Un eventuale URL `.ogg` o `.wav` può essere aggiunto a una traccia in `audio/playlist.ts`; se il caricamento fallisce viene segnalato e usato il sequencer. Dopo la fine del file esterno prosegue il sequencer. Non sono inclusi file audio.
 
@@ -80,4 +80,4 @@ Il multiplayer, gli account e i salvataggi sincronizzati richiederanno servizi o
 
 ## Verifica
 
-Con Node.js installato, esegui `npm ci` e `npm test` per compilare le interazioni e il catalogo TypeScript e verificare la logica di gioco.
+Con Node.js installato, esegui `npm ci` e `npm test` per compilare audio, interazioni e catalogo TypeScript e verificare la logica di gioco.

@@ -23,9 +23,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Build world and creature data
+      - name: Build audio, world and creature data
         run: |
           npm ci
+          npm run build:audio
           npm run build:world
           npm run build:creatures
       - name: Configure Pages

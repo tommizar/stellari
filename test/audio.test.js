@@ -3,6 +3,75 @@ import assert from "node:assert/strict";
 import { AudioDirector, CONTEXT_MOOD, PLAYLIST } from "../audio/generated/playlist.js";
 import { composeTrack } from "../audio/generated/harmonicEngine.js";
 import { AudioController } from "../audio/generated/AudioController.js";
+import { AutoMusic } from "../audio/generated/autoMusic.js";
+
+const settle = () => new Promise(resolve => setImmediate(resolve));
+
+test("autoplay begins without a gesture when the browser permits it", async () => {
+  const states = [];
+  let starts = 0;
+  const auto = new AutoMusic({
+    async enable() { starts++; },
+    disable() {},
+  }, state => states.push(state));
+  auto.enable();
+  await settle();
+  assert.equal(starts, 1);
+  assert.deepEqual(states, ["waiting", "playing"]);
+});
+
+test("autoplay starts immediately and retries a pending browser unlock on a gesture", async () => {
+  const pending = [];
+  const states = [];
+  const auto = new AutoMusic({
+    enable: () => new Promise((resolve, reject) => pending.push({ resolve, reject })),
+    disable() {},
+  }, state => states.push(state));
+  auto.enable();
+  assert.deepEqual(states, ["waiting"]);
+  assert.equal(pending.length, 1);
+  auto.retryOnGesture();
+  assert.equal(pending.length, 2);
+  pending[1].resolve();
+  await settle();
+  assert.equal(states.at(-1), "playing");
+  pending[0].reject(new Error("stale failure"));
+  await settle();
+  assert.equal(states.at(-1), "playing");
+  auto.retryOnGesture();
+  assert.equal(pending.length, 2);
+});
+
+test("blocked autoplay can retry; explicit disable cancels pending starts", async () => {
+  const pending = [];
+  const states = [];
+  let stops = 0;
+  const auto = new AutoMusic({
+    enable: () => new Promise((resolve, reject) => pending.push({ resolve, reject })),
+    disable() { stops++; },
+  }, (state, error) => states.push({ state, error }));
+  auto.enable();
+  const blocked = new Error("autoplay bloccato");
+  blocked.name = "NotAllowedError";
+  pending[0].reject(blocked);
+  await settle();
+  assert.equal(states.at(-1).state, "waiting");
+  assert.equal(states.at(-1).error, blocked);
+  auto.retryOnGesture();
+  auto.disable();
+  pending[1].resolve();
+  await settle();
+  assert.equal(stops, 1);
+  assert.equal(states.at(-1).state, "disabled");
+  auto.retryOnGesture();
+  assert.equal(pending.length, 2);
+  auto.enable();
+  pending[2].reject(new Error("dispositivo non disponibile"));
+  await settle();
+  assert.equal(states.at(-1).state, "error");
+  assert.match(states.at(-1).error.message, /dispositivo/);
+  assert.equal(stops, 2);
+});
 
 test("director follows context, holds override and resumes the latest context", async () => {
   const played = [];

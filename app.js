@@ -4,6 +4,7 @@ import { createStartMenu } from "./ui/start-menu.js";
 import { createAtlas } from "./ui/atlas.js";
 import { AudioDirector, trackForMood } from "./audio/generated/playlist.js";
 import { AudioController } from "./audio/generated/AudioController.js";
+import { AutoMusic } from "./audio/generated/autoMusic.js";
 
 const canvas = document.querySelector("#game");
 const ctx = canvas.getContext("2d");
@@ -20,6 +21,7 @@ const musicControls = document.querySelector("#music-controls");
 const musicTrack = document.querySelector("#music-track");
 const musicToggle = document.querySelector("#music-toggle");
 const musicStatus = document.querySelector("#music-status");
+const musicUnlock = document.querySelector("#music-unlock");
 const interactionControls = document.querySelector("#interaction-controls");
 const interactionTone = document.querySelector("#interaction-tone");
 const atlasControls = document.querySelector("#atlas-controls");
@@ -28,12 +30,13 @@ const saveKey = "stellari-prototipo-v1";
 let state = newGame();
 let storageAvailable = true;
 let dirty = false;
-let musicEnabled = false;
+let musicState = "disabled";
+let musicError = null;
 let audioWarning = "";
 const audioPlayer = new AudioController((message, error) => {
   console.warn(message, error);
   audioWarning = message;
-  musicStatus.textContent = message;
+  updateMusicStatus();
 });
 
 function audioError(error) {
@@ -42,38 +45,20 @@ function audioError(error) {
 }
 
 function updateMusicStatus() {
-  musicStatus.textContent = musicEnabled
-    ? `In riproduzione: ${trackForMood(audioDirector.mood).title}${audioWarning ? ` — ${audioWarning}` : ""}`
-    : "Musica disattivata.";
+  musicToggle.textContent = musicState === "disabled" || musicState === "error" ? "Attiva musica" : "Disattiva musica";
+  musicUnlock.hidden = musicState !== "waiting" && musicState !== "error";
+  if (musicState === "waiting") {
+    musicStatus.textContent = "Avvio della musica: se il browser la blocca, tocca lo schermo o premi un tasto.";
+    musicUnlock.textContent = "Tocca per avviare la musica";
+  } else if (musicState === "error") {
+    musicStatus.textContent = `Errore audio: ${musicError instanceof Error ? musicError.message : String(musicError)}`;
+    musicUnlock.textContent = "Riprova ad avviare la musica";
+  } else {
+    musicStatus.textContent = musicState === "playing"
+      ? `In riproduzione: ${trackForMood(audioDirector.mood).title}${audioWarning ? ` — ${audioWarning}` : ""}`
+      : "Musica disattivata.";
+  }
 }
-
-musicTrack.addEventListener("change", () => {
-  audioWarning = "";
-  audioDirector.setOverride(musicTrack.value === "auto" ? null : musicTrack.value)
-    .then(updateMusicStatus).catch(audioError);
-});
-musicToggle.addEventListener("click", async () => {
-  if (musicEnabled) {
-    audioDirector.disable();
-    musicEnabled = false;
-    musicToggle.textContent = "Attiva musica";
-    updateMusicStatus();
-    return;
-  }
-  musicToggle.disabled = true;
-  audioWarning = "";
-  try {
-    await audioDirector.enable();
-    musicEnabled = true;
-    musicToggle.textContent = "Disattiva musica";
-    updateMusicStatus();
-  } catch (error) {
-    audioDirector.disable();
-    audioError(error);
-  } finally {
-    musicToggle.disabled = false;
-  }
-});
 
 function storageError(message, error) {
   storageAvailable = false;
@@ -93,6 +78,37 @@ try {
   storageError("Salvataggio locale non disponibile", error);
 }
 const audioDirector = new AudioDirector(audioPlayer, state.scene);
+const autoMusic = new AutoMusic(audioDirector, (nextState, error) => {
+  musicState = nextState;
+  musicError = error;
+  if (nextState === "error") console.error("Errore di avvio audio", error);
+  updateMusicStatus();
+});
+
+musicTrack.addEventListener("change", () => {
+  audioWarning = "";
+  audioDirector.setOverride(musicTrack.value === "auto" ? null : musicTrack.value)
+    .then(updateMusicStatus).catch(audioError);
+});
+musicToggle.addEventListener("click", () => {
+  if (musicState === "disabled" || musicState === "error") {
+    audioWarning = "";
+    autoMusic.enable();
+  } else {
+    autoMusic.disable();
+  }
+});
+musicUnlock.addEventListener("click", () => {
+  audioWarning = "";
+  autoMusic.enable();
+});
+function unlockMusic(event) {
+  if (!event.isTrusted || (event.target instanceof Element && event.target.closest("#music-toggle, #music-unlock"))) return;
+  autoMusic.retryOnGesture();
+}
+document.addEventListener("pointerdown", unlockMusic, true);
+document.addEventListener("keydown", unlockMusic, true);
+autoMusic.enable();
 
 function save() {
   if (!dirty || !storageAvailable) return;
