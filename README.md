@@ -4,7 +4,11 @@ Un primo prototipo di avventura spaziale per browser, pensato per iPhone e Andro
 
 ## Giocare
 
-Apri il gioco pubblicato su [GitHub Pages](https://tommizar.github.io/stellari/). A ogni push su `main` parte automaticamente il deploy. Per provarlo localmente, nella cartella del progetto esegui:
+Apri il gioco pubblicato su [GitHub Pages](https://tommizar.github.io/stellari/). A ogni push su `main` parte automaticamente il deploy.
+
+Lo stato del deploy è nella scheda **Actions**, sotto **Deploy Stellari to GitHub Pages**. Se un'esecuzione richiede approvazione o fallisce, controlla il messaggio in GitHub prima di riprovare: il link continua a mostrare l'ultima versione pubblicata con successo.
+
+Per provarlo localmente, nella cartella del progetto esegui:
 
 ```sh
 python3 -m http.server 8000
