@@ -1,4 +1,6 @@
 import { SPACE, TILE, MAP, SHIP, actionHint, interact, move, newGame, restoreGame } from "./game.js";
+import { CREATURES } from "./creatures.js";
+import { battleAction, rebuild, startEncounter, upgradeHull, ventEntropy } from "./systems.js";
 
 const canvas = document.querySelector("#game");
 const ctx = canvas.getContext("2d");
@@ -10,8 +12,20 @@ const saveStatus = document.querySelector("#save-status");
 const joystick = document.querySelector("#joystick");
 const stick = document.querySelector("#stick");
 const actionButton = document.querySelector("#action");
+const panel = document.querySelector("#panel");
+const panelTitle = document.querySelector("#panel-title");
+const panelMessage = document.querySelector("#panel-message");
+const closePanel = document.querySelector("#close-panel");
+const systemsView = document.querySelector("#systems-view");
+const battleView = document.querySelector("#battle-view");
+const atlasView = document.querySelector("#atlas-view");
+const shipStatus = document.querySelector("#ship-status");
+const systemsStatus = document.querySelector("#systems-status");
+const battleStatus = document.querySelector("#battle-status");
+const atlasList = document.querySelector("#atlas-list");
 const saveKey = "stellari-prototipo-v1";
 let state = newGame();
+let battle = null;
 let storageAvailable = true;
 let dirty = false;
 
@@ -107,6 +121,7 @@ actionButton.addEventListener("click", doAction);
 
 const movementKeys = new Set(["arrowleft", "arrowright", "arrowup", "arrowdown", "w", "a", "s", "d"]);
 window.addEventListener("keydown", event => {
+  if (panel.open) return;
   const key = event.key.toLowerCase();
   if (movementKeys.has(key)) {
     event.preventDefault();
@@ -136,7 +151,103 @@ function updateLabels() {
   viewLabel.textContent = state.scene === "space" ? "SETTORE URANIA" : "URANIA · SUPERFICIE";
   const text = actionHint(state);
   if (hint.textContent !== text) hint.textContent = text;
+  const p = state.progress;
+  const status = `COERENZA ${p.coherence}/100 · FLUSSO ${p.flow}/100 · ENTROPIA ${p.entropy}/100`;
+  if (shipStatus.textContent !== status) shipStatus.textContent = status;
 }
+
+function updatePanel() {
+  const p = state.progress;
+  systemsStatus.textContent = `Auralume: ${p.allyCoherence}/70 Coerenza · Tracce: ${p.traces} · Scafo: ${p.hull ? "armonico" : "base"} · Scia esterna: ${p.exportedEntropy}`;
+  if (battle) {
+    battleStatus.textContent = `Auralume ${p.allyCoherence}/70 · Fagocrono ${battle.enemyCoherence}/55 · Flusso ${p.flow}/100 · Entropia ${p.entropy}/100`;
+    battleView.querySelectorAll("[data-move]").forEach(button => { button.disabled = battle.finished; });
+    document.querySelector("#leave-battle").textContent = battle.finished ? "Torna alla nave" : "Ritirati";
+  }
+  updateLabels();
+}
+
+function showPanel(view) {
+  keys.clear();
+  releaseStick();
+  systemsView.hidden = view !== "systems";
+  battleView.hidden = view !== "battle";
+  atlasView.hidden = view !== "atlas";
+  closePanel.hidden = view === "battle";
+  panelTitle.textContent = view === "atlas" ? "Atlante delle Creature" : view === "battle" ? "Incontro nella schiuma" : "Campo e nave";
+  panelMessage.textContent = view === "battle" ? battle.message : "";
+  if (view === "atlas") renderAtlas();
+  updatePanel();
+  if (!panel.open) panel.showModal();
+}
+
+function renderAtlas() {
+  atlasList.replaceChildren();
+  for (const creature of CREATURES) {
+    const details = document.createElement("details");
+    const summary = document.createElement("summary");
+    const status = state.progress.captured.includes(creature.id) ? "ancorata"
+      : state.progress.discovered.includes(creature.id) ? "scoperta" : "in progetto";
+    summary.textContent = `${creature.name} · ${status}`;
+    const info = document.createElement("p");
+    info.textContent = `${creature.field} · ${creature.scale} · ${creature.habitat} · Coerenza ${creature.coherence} · Entropia ${creature.entropy}. ${creature.description}`;
+    const moves = document.createElement("ul");
+    creature.moves.forEach(text => {
+      const item = document.createElement("li");
+      item.textContent = text;
+      moves.append(item);
+    });
+    details.append(summary, info, moves);
+    atlasList.append(details);
+  }
+}
+
+document.querySelector("#open-systems").addEventListener("click", () => showPanel("systems"));
+document.querySelector("#open-atlas").addEventListener("click", () => showPanel("atlas"));
+closePanel.addEventListener("click", () => panel.close());
+panel.addEventListener("cancel", event => {
+  if (battle && !battle.finished) event.preventDefault();
+});
+document.querySelector("#scan").addEventListener("click", () => {
+  const result = startEncounter(state.progress);
+  if (result.error) {
+    panelMessage.textContent = result.error;
+    return;
+  }
+  battle = result;
+  markChanged();
+  showPanel("battle");
+});
+document.querySelector("#rebuild").addEventListener("click", () => {
+  panelMessage.textContent = rebuild(state.progress);
+  markChanged();
+  updatePanel();
+});
+document.querySelector("#vent").addEventListener("click", () => {
+  const result = ventEntropy(state.progress);
+  panelMessage.textContent = result.message;
+  if (result.ok) markChanged();
+  updatePanel();
+});
+document.querySelector("#upgrade").addEventListener("click", () => {
+  const result = upgradeHull(state.progress);
+  panelMessage.textContent = result.message;
+  if (result.ok) markChanged();
+  updatePanel();
+});
+battleView.querySelectorAll("[data-move]").forEach(button => {
+  button.addEventListener("click", () => {
+    const result = battleAction(state.progress, battle, button.dataset.move);
+    panelMessage.textContent = result.message;
+    if (result.ok) markChanged();
+    updatePanel();
+  });
+});
+document.querySelector("#leave-battle").addEventListener("click", () => {
+  battle = null;
+  showPanel("systems");
+});
+panel.addEventListener("close", () => { battle = null; });
 
 function pixelRect(x, y, width, height, color) {
   ctx.fillStyle = color;
@@ -168,6 +279,17 @@ function drawShip(x, y, facing = { x: 0, y: -1 }) {
 function drawSpace() {
   pixelRect(0, 0, canvas.width, canvas.height, "#10182d");
   const cam = camera(state.space, SPACE.width, SPACE.height);
+  ctx.strokeStyle = "#34515c";
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 6; i++) {
+    ctx.beginPath();
+    for (let x = 0; x <= canvas.width; x += 8) {
+      const y = 55 + i * 70 + 12 * Math.sin((x + cam.x + i * 55) / 75) - cam.y * 0.05;
+      if (x === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
   for (let i = 0; i < 260; i++) {
     const x = (i * 197 + 71) % SPACE.width - cam.x;
     const y = (i * 317 + (i % 7) * 67) % SPACE.height - cam.y;
@@ -235,6 +357,17 @@ function drawPlanet() {
 }
 
 let lastFrame;
+const resizeCanvas = () => {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const height = Math.round(640 * rect.height / rect.width);
+  if (canvas.width === 640 && canvas.height === height) return;
+  canvas.width = 640;
+  canvas.height = height;
+  ctx.imageSmoothingEnabled = false;
+};
+new ResizeObserver(resizeCanvas).observe(canvas);
+resizeCanvas();
 function frame(timestamp) {
   const seconds = lastFrame === undefined ? 0 : (timestamp - lastFrame) / 1000;
   lastFrame = timestamp;
@@ -243,18 +376,7 @@ function frame(timestamp) {
     y: Number(keys.has("arrowdown") || keys.has("s")) - Number(keys.has("arrowup") || keys.has("w")),
   };
   const direction = input.x || input.y ? input : keyInput;
-  if (move(state, direction, seconds)) markChanged();
-  const resizeCanvas = () => {
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const height = Math.round(640 * rect.height / rect.width);
-    if (canvas.width === 640 && canvas.height === height) return;
-    canvas.width = 640;
-    canvas.height = height;
-    ctx.imageSmoothingEnabled = false;
-  };
-  new ResizeObserver(resizeCanvas).observe(canvas);
-  resizeCanvas();
+  if (!panel.open && move(state, direction, seconds)) markChanged();
   updateLabels();
   if (state.scene === "space") drawSpace();
   else drawPlanet();

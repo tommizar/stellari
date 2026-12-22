@@ -15,9 +15,17 @@
     </header>
 
     <section class="view" aria-label="Mondo di gioco">
-      <canvas id="game" width="640" height="360" aria-label="Spazio e pianeta Urania"></canvas>
+      <canvas id="game" width="640" height="360" aria-label="Mare dei Campi e pianeta Urania"></canvas>
       <div class="view-label" id="view-label">SETTORE URANIA</div>
       <div class="hint" id="hint" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="dashboard" aria-label="Stato della navicella">
+      <div id="ship-status" aria-live="polite"></div>
+      <div class="dashboard-actions">
+        <button id="open-systems" type="button">CAMPO E NAVE</button>
+        <button id="open-atlas" type="button">ATLANTE</button>
+      </div>
     </section>
 
     <section class="controls" aria-label="Comandi di gioco">
@@ -38,6 +46,40 @@
       </div>
     </section>
   </main>
+  <dialog id="panel" aria-labelledby="panel-title">
+    <div class="panel-heading">
+      <h1 id="panel-title">Campo e nave</h1>
+      <button id="close-panel" type="button">CHIUDI</button>
+    </div>
+    <p id="panel-message" role="status" aria-live="polite"></p>
+    <section id="systems-view">
+      <p>Il Campo Profondo non è vuoto: esplora una micro-anomalia, ricostruisci i vortici e trasferisci Entropia. Il movimento non consuma Flusso.</p>
+      <p id="systems-status"></p>
+      <div class="panel-actions">
+        <button id="scan" type="button">Esplora micro-anomalia · 8 Flusso</button>
+        <button id="rebuild" type="button">Ricostruisci · +12 Entropia</button>
+        <button id="vent" type="button">Trasferisci Entropia · 10 Flusso</button>
+        <button id="upgrade" type="button">Scafo armonico · 2 tracce</button>
+      </div>
+      <p class="note">A 80 Entropia locale o più, i colpi nemici sono più forti. L'Entropia trasferita lascia una scia fuori dal settore.</p>
+    </section>
+    <section id="battle-view" hidden>
+      <p id="battle-status"></p>
+      <div class="panel-actions">
+        <button data-move="pulse" type="button">Impulso armonico · 0</button>
+        <button data-move="ray" type="button">Raggio coerente · 8 Flusso</button>
+        <button data-move="heal" type="button">Sutura d'onda · 6 Flusso</button>
+        <button data-move="shield" type="button">Guscio armonico · 4 Flusso</button>
+        <button data-move="anchor" type="button">Ancora vortice · 8 Flusso</button>
+        <button id="leave-battle" type="button">Ritirati</button>
+      </div>
+      <p class="note">Ancoraggio garantito a 25 Coerenza nemica o meno. A 0 la creatura si disperde e non può essere catturata.</p>
+    </section>
+    <section id="atlas-view" hidden>
+      <p>Le schede segnate «in progetto» descrivono creature non ancora incontrabili. Solo Auralume e Fagocrono sono nel prototipo giocabile.</p>
+      <div id="atlas-list"></div>
+    </section>
+  </dialog>
   <script type="module" src="app.js"></script>
 </body>
 </html>

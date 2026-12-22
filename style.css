@@ -9,6 +9,7 @@
 html, body { margin: 0; min-height: 100%; }
 body { overscroll-behavior: none; }
 button { font: inherit; }
+button { cursor: pointer; }
 
 .game-shell {
   width: min(100%, 900px);
@@ -53,6 +54,38 @@ canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%
 }
 .view-label { top: 8px; left: 8px; color: #b7ee99; }
 .hint { bottom: 8px; left: 50%; width: max-content; max-width: 90%; transform: translateX(-50%); text-align: center; }
+.dashboard { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11px; line-height: 1.5; }
+#ship-status { color: #c5e1ce; }
+.dashboard-actions { display: flex; gap: 5px; }
+.dashboard button, dialog button {
+  border: 1px solid #76968d;
+  background: #233740;
+  color: #e7f2dd;
+  padding: 9px;
+  font-size: 11px;
+  touch-action: manipulation;
+}
+dialog {
+  width: min(94vw, 600px);
+  max-height: 88dvh;
+  overflow: auto;
+  border: 2px solid #93baaa;
+  background: #101b2c;
+  color: #e7f2dd;
+  padding: 14px;
+  line-height: 1.5;
+  font-size: 13px;
+}
+dialog::backdrop { background: #020611d9; }
+.panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.panel-heading h1 { margin: 0; color: #b7ee99; font-size: 17px; }
+.panel-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 7px; }
+.panel-actions button { min-height: 44px; text-align: left; }
+.note { color: #a7bbab; font-size: 11px; }
+#panel-message { color: #ffda9d; }
+#atlas-list details { border-top: 1px solid #536e65; padding: 9px 0; }
+#atlas-list summary { cursor: pointer; color: #b7ee99; }
+#atlas-list ul { padding-left: 20px; }
 .controls {
   min-height: 160px;
   display: flex;
@@ -116,12 +149,14 @@ canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%
   .controls { padding-inline: 0; }
   .controls-center { font-size: 9px; }
   .action-button { width: 65px; height: 65px; }
+  .dashboard { font-size: 10px; }
+  .dashboard button { padding: 6px; font-size: 10px; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
   .game-shell { min-height: 100dvh; height: 100dvh; }
   .topbar { min-height: 24px; }
   .view { min-height: 0; }
-  .controls { min-height: 86px; }
+  .controls { min-height: 72px; }
   .joystick { width: 68px; height: 68px; }
   .stick { width: 32px; height: 32px; left: calc(50% - 16px); top: calc(50% - 16px); }
   .action-button { width: 58px; height: 58px; font-size: 25px; }
