@@ -28,6 +28,12 @@ Il menu contiene sezioni provvisorie, Musiche e Opzioni. In Opzioni, **Full Spec
 
 `world/interactions.ts` definisce categorie, varianti di tono e note tecniche per reperti, pericoli, anomalie, cartelli e biomi. Le varianti vengono alternate senza ripetere subito la stessa battuta; il dataset include luoghi di pianeti e sistemi diversi, mentre solo i nodi posizionati su Urania sono attualmente interagibili sulla mappa.
 
+### Catalogo creature
+
+`creatures/catalog.ts` esporta `CREATURES` e i tipi, tra cui `CreatureDef`: 160 specie, 40 per scala, distribuite tra universi, pianeti e biomi. `profiles.ts` contiene nomi, adattamenti e intervalli di ID stabili; `moves.ts` definisce le mosse. Il catalogo è generato deterministicamente da questi dati, senza casualità: per espanderlo si aggiunge un habitat con un intervallo di ID non sovrapposto, senza riordinare o rimuovere specie già pubblicate. Statistiche e mosse sono dati iniziali indicativi, non ancora collegati a un sistema di combattimento.
+
+`discovered` e `captured` sono sempre `false` nel seed; i progressi futuri dovranno essere salvati separatamente per giocatore, indicizzati per ID, senza modificare il catalogo condiviso. Dopo una modifica, `npm run build:creatures` rigenera il JavaScript distribuito in `creatures/generated/`.
+
 ### Musica contestuale
 
 In **Start → Musiche**, premi **Attiva musica**: il browser richiede un gesto esplicito prima della riproduzione. La modalità automatica segue la scena; il selettore permette di scegliere una traccia o tornare al contesto. I cambi usano una dissolvenza incrociata di 1,5 secondi. Attualmente spazio e superficie usano `calm`; l'interfaccia del direttore prevede anche `orbit` → `calm`, `multiverse`/`wormhole` → `exploratory`, `battle` → `aggressive` e `chase`/`high-entropy` → `fast`. Questi ultimi stati non sono ancora presenti nel gioco e dovranno chiamare `AudioDirector.setContext` quando saranno implementati.
@@ -42,9 +48,9 @@ I sorgenti TypeScript sono in `audio/`; i file JavaScript generati sono inclusi 
 - `ui/`: menu e schermate, inclusi mappa e Atlante; `start-menu.js` gestisce già il menu provvisorio.
 - `audio/`: direttore contestuale, sequencer armonico e loader di tracce esterne.
 - `world/`: dati e risoluzione delle interazioni ambientali; `generated/` contiene il JavaScript distribuito.
-- `creatures/`: futuro catalogo dati di oltre 150 creature e progressi dell'Atlante.
+- `creatures/`: catalogo dati delle creature; incontri, catture e progressi dell'Atlante sono futuri.
 
-La cartella `creatures/` e il relativo sistema sono solo previsti.
+Il catalogo non è ancora collegato al gioco o all'Atlante.
 
 ## Stato del prototipo
 
@@ -68,4 +74,4 @@ Il multiplayer, gli account e i salvataggi sincronizzati richiederanno servizi o
 
 ## Verifica
 
-Con Node.js installato, esegui `npm ci` e `npm test` per compilare le interazioni TypeScript e verificare la logica di gioco.
+Con Node.js installato, esegui `npm ci` e `npm test` per compilare le interazioni e il catalogo TypeScript e verificare la logica di gioco.

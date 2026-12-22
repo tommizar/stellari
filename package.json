@@ -5,7 +5,8 @@
   "scripts": {
     "build:audio": "tsc -p audio/tsconfig.json",
     "build:world": "tsc -p world/tsconfig.json",
-    "test": "npm run build:world && node --test"
+    "build:creatures": "tsc -p creatures/tsconfig.json",
+    "test": "npm run build:world && npm run build:creatures && node --test"
   },
   "devDependencies": {
     "typescript": "5.9.3"

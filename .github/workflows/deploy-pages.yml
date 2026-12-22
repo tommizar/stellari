@@ -23,19 +23,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Build world interactions
+      - name: Build world and creature data
         run: |
           npm ci
           npm run build:world
+          npm run build:creatures
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
       - name: Prepare static site
         run: |
-          mkdir -p site
+          mkdir -p site/world site/creatures
           cp index.html style.css app.js game.js site/
           cp -R world/generated site/world/
+          cp -R creatures/generated site/creatures/
           cp -R audio/generated input ui site/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
