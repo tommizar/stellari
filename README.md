@@ -1,39 +1,25 @@
-# Stellari
+# Stellari — Campo Profondo
 
-Un primo prototipo di avventura spaziale per browser, pensato per iPhone e Android.
-
-## Giocare
-
-Apri il progetto tramite un server web. Per provarlo sul computer, nella cartella del progetto esegui:
+Avventura RPG locale per browser, senza dipendenze o servizi online. Avvia un server nella cartella del progetto:
 
 ```sh
 python3 -m http.server 8000
 ```
 
-Poi apri <http://localhost:8000>. Il progetto non richiede dipendenze da installare. Per provarlo su un telefono serve pubblicarlo su un servizio di hosting oppure rendere il server raggiungibile sulla rete locale.
+Apri <http://localhost:8000>. Su telefono, pubblica il progetto o rendi il server raggiungibile sulla rete locale.
 
-Usa il joystick touch o i tasti freccia/WASD per muoverti. Avvicinati a Urania e premi **A** o **Invio** per atterrare; sulla superficie, torna alla navicella e premi di nuovo **A** per ripartire.
+## Comandi
 
-## Stato del prototipo
+Muoviti con D-pad, frecce o WASD. A/Invio interagisce vicino a una porta o a un cartello; B/Esc chiude i pannelli. SELECT apre la mappa, START il manuale. Le creature visibili avviano un duello al contatto. Riduci la loro coerenza al 35% o meno per usare l'Aggancio di Fase. Se la squadra è piena, la forma passa al Pozzo di Stasi su Urania.
 
-- Esplorazione dello spazio e di una piccola superficie di Urania.
-- Salvataggio automatico **locale nel browser**: non è legato a un account e non si sincronizza tra dispositivi. Cancellare i dati del browser può cancellare i progressi.
-- Account, multiplayer, combattimenti e pubblicazione online non sono ancora implementati.
+La mappa permette di visitare i pianeti nelle galassie scoperte e tornare gratuitamente su Urania. Il centro di cura ripristina coerenza, razioni e carburante. L'archivio di ogni pianeta conserva una reliquia; obiettivi e reliquie alimentano i potenziamenti dell'officina. La propulsione sblocca nuove galassie. Le forme guadagnano Dati di Risonanza nei duelli e possono raggiungere il livello 100.
 
-La grafica è originale e provvisoria. Il progetto è ispirato ai giochi di ruolo retro, senza utilizzare personaggi o risorse di altri giochi.
+La musica è sintetizzata nel browser: dieci arrangiamenti modulari senza durata fissa, più due sequenze di combattimento. Usa Play per iniziare; l'entropia del pianeta influenza il ritmo. Il browser può richiedere un'interazione prima di attivare l'audio.
 
-## Direzione del gioco
+## Salvataggi
 
-L'obiettivo è un'avventura spaziale per telefono, giocabile da soli o con amici online. Ogni giocatore avrà un account e progressi personali. Gli elementi sotto descrivono idee future, non funzionalità già presenti:
+Nome, squadra, stasi, atlante, reliquie, progressi, impostazioni e nebbia vengono salvati in `localStorage` sul dispositivo. Dalle impostazioni puoi esportare/importare JSON o effettuare un reset con conferma. Conserva una copia esportata: cancellare i dati del browser cancella anche il salvataggio. Un salvataggio non valido non viene sovrascritto automaticamente ed è esportabile dalle impostazioni. Il vecchio salvataggio del prototipo rimane separato e non viene migrato automaticamente.
 
-- Esplorare galassie e pianeti, scendere a piedi su mappe con percorsi e ostacoli, scoprire aree e completare missioni. Urania è il pianeta base.
-- Incontrare creature originali, affrontarle in combattimenti a turni e catturarle tramite l'**Aggancio di Fase**. Una squadra può avere fino a sei creature; le altre sono custodite nel **Pozzo di Stasi**.
-- Consultare l'**Atlante Quantico**, inizialmente pensato per 50 creature, e una raccolta di reliquie. Le reliquie e le risorse potranno sbloccare potenziamenti della navicella.
-- Visitare centri di cura e officine, consultare una mappa del multiverso con percentuali di esplorazione e incontrare pericoli spaziali. Il carburante non è previsto come limite di movimento.
-- Usare grafica pixel art per il gioco, con una mappa del multiverso più dettagliata, e musica originale chiptune/pseudo-Goa. I comandi devono rimanere comodi e leggibili su schermi touch.
+## Verifica e risorse
 
-Il multiplayer, gli account e i salvataggi sincronizzati richiederanno servizi online separati dal repository; non sono inclusi in questo prototipo.
-
-## Verifica
-
-Con Node.js installato, esegui `node --test` per i test della logica di gioco.
+Esegui `npm test` con Node.js. Grafica e musica sono generate dal gioco. Il font Press Start 2P è distribuito con licenza SIL Open Font License, inclusa in `assets/OFL.txt`.

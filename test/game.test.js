@@ -1,43 +1,74 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SPACE, SHIP, actionHint, canWalk, interact, move, newGame, restoreGame } from "../game.js";
+import { BUILDINGS, CREATURES, GALAXIES, PLANETS, newGame, movePlayer, walkable, completion, land, makeCreature, capture, heal, maxHP, train, upgrade, restoreGame } from "../game.js";
 
-test("Urania is reachable and entering and leaving it preserves the journey", () => {
-  const state = newGame();
-  assert.equal(interact(state), false);
-  state.space.x = SPACE.planet.x - SPACE.planet.radius - 20;
-  assert.match(actionHint(state), /atterrare/);
-  assert.equal(interact(state), true);
-  assert.equal(state.scene, "planet");
-  assert.equal(canWalk(state.player.x, state.player.y), true);
-  state.player.x = SHIP.x + 100;
-  assert.equal(interact(state), false);
-  state.player = { ...SHIP };
-  assert.equal(interact(state), true);
-  assert.equal(state.scene, "space");
-  assert.match(actionHint(state), /atterrare/);
+test("nuova partita, movimento, collisioni e nebbia persistente", () => {
+  const s = newGame();
+  assert.equal(s.name, "Tommi");
+  assert.equal(s.planet, "urania");
+  const initial = completion(s, "urania");
+  for (let i = 0; i < 5; i++) assert.equal(movePlayer(s, 1, 0), true);
+  assert.ok(completion(s, "urania") > initial);
+  s.player = { x: 1, y: 1 };
+  assert.equal(movePlayer(s, -1, 0), false);
+  assert.equal(movePlayer(s, 1, 1), false);
+  assert.deepEqual(restoreGame(JSON.parse(JSON.stringify(s))), s);
 });
 
-test("movement is bounded, normalized and respects obstacles", () => {
-  const state = newGame();
-  state.space = { x: 12, y: 12 };
-  move(state, { x: -1, y: -1 }, 1);
-  assert.deepEqual(state.space, { x: 12, y: 12 });
-  state.scene = "planet";
-  state.player = { x: 40, y: 48 };
-  move(state, { x: -1, y: 0 }, 1);
-  assert.equal(state.player.x, 40);
-  state.player = { x: 400, y: 300 };
-  const start = { ...state.player };
-  move(state, { x: 1, y: 1 }, 0.05);
-  assert.ok(Math.abs(Math.hypot(state.player.x - start.x, state.player.y - start.y) - 5) < 0.001);
+test("viaggi e sblocco galassie richiedono progressione e reliquie", () => {
+  const s = newGame();
+  assert.equal(land(s, "nivea"), false);
+  s.command = 10;
+  assert.match(upgrade(s, "drive"), /livello 1/);
+  assert.equal(land(s, "nivea"), true);
+  assert.match(upgrade(s, "drive"), /reliquia/);
+  s.relics.push("urania");
+  assert.match(upgrade(s, "drive"), /livello 2/);
+  assert.equal(land(s, "ombra"), true);
+  assert.equal(s.visited.length, 3);
+  assert.equal(GALAXIES.length, 3);
+  assert.equal(PLANETS.length, 6);
 });
 
-test("restores valid progress and rejects invalid locations", () => {
-  const state = newGame();
-  state.scene = "planet";
-  assert.deepEqual(restoreGame(JSON.parse(JSON.stringify(state))), state);
-  state.player = { x: -10, y: -10 };
-  assert.equal(restoreGame(state), null);
+test("tutti gli ingressi sono raggiungibili dalla zona di attracco", () => {
+  const queue = [[7, 9]], visited = new Set(["7,9"]);
+  for (let i = 0; i < queue.length; i++) {
+    const [x, y] = queue[i];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy, key = `${nx},${ny}`;
+      if (walkable(nx, ny) && !visited.has(key)) { visited.add(key); queue.push([nx, ny]); }
+    }
+  }
+  for (const building of BUILDINGS) assert.ok(visited.has(`${building.x},${building.y + 1}`), building.name);
+});
+
+test("aggancio, stasi, cura e progressione fino al livello 100", () => {
+  const s = newGame();
+  for (let id = 1; id <= 6; id++) capture(s, makeCreature(id));
+  assert.equal(s.squad.length, 6);
+  assert.equal(s.stasis.length, 1);
+  assert.equal(s.stasis[0].id, 6);
+  s.stasis[0].hp = 1;
+  heal(s);
+  assert.equal(s.stasis[0].hp, maxHP(s.stasis[0]));
+  const c = makeCreature(1, 99);
+  train(c, 100000);
+  assert.equal(c.level, 100);
+  assert.equal(c.resonance, 0);
+  assert.equal(c.hp, maxHP(c));
+  assert.equal(CREATURES.length, 50);
+  assert.ok(restoreGame(s));
+});
+
+test("importazione respinge dati errati senza accettare posizioni o creature impossibili", () => {
   assert.equal(restoreGame(null), null);
+  const s = newGame();
+  s.player = { x: -1, y: 2 };
+  assert.equal(restoreGame(s), null);
+  s.player = { x: 15, y: 13 };
+  s.squad[0].hp = 9999;
+  assert.equal(restoreGame(s), null);
+  s.squad[0].hp = maxHP(s.squad[0]);
+  s.fog.urania.push(-1);
+  assert.equal(restoreGame(s), null);
 });
