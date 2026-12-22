@@ -28,6 +28,12 @@ Usa il joystick touch o i tasti freccia/WASD per muoverti. Avvicinati a Urania e
 
 Il menu contiene sezioni provvisorie, Musiche e Opzioni. In Opzioni, **Full Spectrum** (predefinito) include le letture adulte/sconce; **Sci-Fi/Filosofico** le filtra. La preferenza è salvata nel browser. Select è disponibile fuori dal menu: vicino a un oggetto mostra una lettura e la relativa nota tecnica, altrimenti mostra la scheda dell'area. I pulsanti gamepad usano la mappatura standard del browser; movimento e azione con gamepad non sono ancora implementati.
 
+### Mappa e minimappa
+
+La minimappa nell'HUD segue la posizione in spazio e su Urania; il pulsante alterna le viste completa, ridotta e nascosta. **Start → Mappa** apre la mappa vettoriale: tocca un universo, sistema o pianeta per esplorarlo, oppure seleziona un elemento e imposta un waypoint. Con la tastiera usa Tab, frecce e Invio; il pulsante Indietro risale di livello. La mappa e la minimappa condividono progressi e rotta, salvati localmente nel browser.
+
+La scansione vicino a Urania e l'atterraggio aggiornano le percentuali, aggregate a partire dai pianeti. Gli altri dati di esplorazione, sistemi, pianeti e wormhole sono dimostrativi: il waypoint è solo cartografico e non avvia salti o viaggi. Le scale universo e micro sono predisposte per scene future.
+
 ### Interazioni ambientali
 
 `world/interactions.ts` definisce categorie, varianti di tono e note tecniche per reperti, pericoli, anomalie, cartelli e biomi. Le varianti vengono alternate senza ripetere subito la stessa battuta; il dataset include luoghi di pianeti e sistemi diversi, mentre solo i nodi posizionati su Urania sono attualmente interagibili sulla mappa.
@@ -80,4 +86,4 @@ Il multiplayer, gli account e i salvataggi sincronizzati richiederanno servizi o
 
 ## Verifica
 
-Con Node.js installato, esegui `npm ci` e `npm test` per compilare audio, interazioni e catalogo TypeScript e verificare la logica di gioco.
+Con Node.js installato, esegui `npm ci` e `npm test` per compilare i moduli TypeScript e verificare la logica di gioco e navigazione.

@@ -1,4 +1,5 @@
 import { findNearbyInteractable, resolveInteraction } from "./world/generated/interactions.js";
+import { createNavigationData, restoreNavigationData } from "./world/generated/navigation.js";
 
 export const SPACE = { width: 1600, height: 1000, planet: { x: 800, y: 500, radius: 62 } };
 export const TILE = 32;
@@ -30,6 +31,7 @@ export function newGame() {
     player: { x: SHIP.x, y: SHIP.y + 38 },
     facing: { x: 1, y: 0 },
     lastInteraction: null,
+    navigation: createNavigationData(),
   };
 }
 
@@ -106,6 +108,8 @@ export function interact(state, preference = "full-spectrum") {
 
 export function restoreGame(value) {
   if (!value || !["space", "planet"].includes(value.scene)) return null;
+  const navigation = restoreNavigationData(value.navigation);
+  if (!navigation) return null;
   const validPoint = point => point && Number.isFinite(point.x) && Number.isFinite(point.y);
   if (!validPoint(value.space) || !validPoint(value.player) ||
       value.space.x < 12 || value.space.x > SPACE.width - 12 ||
@@ -119,5 +123,6 @@ export function restoreGame(value) {
     player: { ...value.player },
     facing: { ...facing },
     lastInteraction: null,
+    navigation,
   };
 }

@@ -20,6 +20,15 @@
       <div class="view-label" id="view-label">SETTORE URANIA</div>
       <div class="hint" id="hint" role="status" aria-live="polite"></div>
       <div id="area-card" class="area-card" role="status" aria-live="polite" hidden></div>
+      <aside id="context-minimap" class="context-minimap" aria-label="Minimappa contestuale">
+        <div class="minimap-header">
+          <strong id="minimap-title"></strong>
+          <button id="minimap-toggle" type="button">Riduci</button>
+        </div>
+        <svg id="minimap-svg" class="minimap-svg" viewBox="0 0 220 124" role="img" aria-labelledby="minimap-title"></svg>
+        <p id="minimap-route"></p>
+        <p class="minimap-legend">Viola: varchi · oro: stazioni · rosa: anomalie</p>
+      </aside>
     </section>
 
     <section class="controls" aria-label="Comandi di gioco">
@@ -60,6 +69,20 @@
       <section id="menu-panel" class="menu-panel" role="tabpanel">
         <h2 id="menu-section"></h2>
         <p id="menu-placeholder">Sezione in preparazione.</p>
+        <div id="map-controls" class="multiverse-map" hidden>
+          <div class="map-toolbar">
+            <button id="map-back" type="button">Indietro</button>
+            <span id="map-breadcrumb"></span>
+          </div>
+          <svg id="multiverse-svg" class="multiverse-svg" viewBox="0 0 720 380" role="group" aria-label="Mappa interattiva del multiverso"></svg>
+          <p id="map-details" role="status" aria-live="polite"></p>
+          <div class="map-toolbar">
+            <button id="map-set-route" type="button">Imposta waypoint</button>
+            <button id="map-clear-route" type="button">Rimuovi waypoint</button>
+          </div>
+          <p id="map-route" role="status" aria-live="polite"></p>
+          <p>Seleziona un universo, un sistema, un pianeta o un varco. Frecce e Invio navigano la mappa. I luoghi diversi da Urania sono dati di anteprima.</p>
+        </div>
         <div id="atlas-controls" hidden>
           <p>Anteprima del catalogo: incontri e catture non sono ancora implementati.</p>
           <div class="atlas-detail">

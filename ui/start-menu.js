@@ -38,7 +38,7 @@ export function createStartMenu({ root, tabs, panel, heading, closeButton, docum
     close,
     navigate: direction => select(selected + direction, true),
     handleKey(event) {
-      if (event.key !== "Tab" && event.target?.closest("select, input")) return;
+      if (event.key !== "Tab" && event.target?.closest("select, input, [data-map-navigation]")) return;
       if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
         event.preventDefault();
         select(selected - 1, true);

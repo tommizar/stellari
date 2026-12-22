@@ -2,6 +2,9 @@ import { SPACE, TILE, MAP, SHIP, actionHint, interact, inspectNearby, move, newG
 import { createGamepadInput } from "./input/gamepad.js";
 import { createStartMenu } from "./ui/start-menu.js";
 import { createAtlas } from "./ui/atlas.js";
+import { ContextMinimap } from "./ui/ContextMinimap.js";
+import { MultiverseMapOverlay } from "./ui/MultiverseMapOverlay.js";
+import { NavigationStore } from "./world/generated/navigation.js";
 import { AudioDirector, trackForMood } from "./audio/generated/playlist.js";
 import { AudioController } from "./audio/generated/AudioController.js";
 import { AutoMusic } from "./audio/generated/autoMusic.js";
@@ -25,6 +28,7 @@ const musicUnlock = document.querySelector("#music-unlock");
 const interactionControls = document.querySelector("#interaction-controls");
 const interactionTone = document.querySelector("#interaction-tone");
 const atlasControls = document.querySelector("#atlas-controls");
+const mapControls = document.querySelector("#map-controls");
 const atlas = createAtlas({ document, root: atlasControls });
 const saveKey = "stellari-prototipo-v1";
 let state = newGame();
@@ -130,6 +134,31 @@ function markChanged() {
   }
 }
 
+const navigation = new NavigationStore(state.navigation);
+const minimap = new ContextMinimap({ root: document.querySelector("#context-minimap"), store: navigation });
+new MultiverseMapOverlay({ root: mapControls, store: navigation });
+navigation.subscribe(markChanged);
+
+function updateNavigation() {
+  const planet = state.scene === "planet";
+  const position = planet
+    ? { x: state.player.x / (MAP[0].length * TILE), y: state.player.y / (MAP.length * TILE) }
+    : { x: state.space.x / SPACE.width, y: state.space.y / SPACE.height };
+  navigation.setContext({
+    scale: planet ? "planet" : "system",
+    universeId: "primaria",
+    systemId: "sistema-urania",
+    planetId: "urania",
+    position,
+  });
+  if (planet || Math.hypot(state.space.x - SPACE.planet.x, state.space.y - SPACE.planet.y) <= SPACE.planet.radius + 45) {
+    navigation.markPlanet("urania", "scanned");
+  }
+  if (planet) navigation.markPlanet("urania", "visited");
+}
+
+updateNavigation();
+
 const input = { x: 0, y: 0 };
 const keys = new Set();
 let pointerId = null;
@@ -178,6 +207,7 @@ function doAction() {
   if (menu.isOpen()) return;
   if (interact(state, interactionTone.value)) {
     if (state.lastInteraction) areaCard.hidden = false;
+    updateNavigation();
     markChanged();
     updateLabels();
     audioDirector.setContext(state.scene).then(updateMusicStatus).catch(audioError);
@@ -193,10 +223,11 @@ const menu = createStartMenu({
   closeButton: document.querySelector("#menu-close"),
   document,
   onSelect(index) {
+    mapControls.hidden = index !== 0;
     atlasControls.hidden = index !== 1;
     musicControls.hidden = index !== 3;
     interactionControls.hidden = index !== 4;
-    document.querySelector("#menu-placeholder").hidden = index === 1 || index === 3 || index === 4;
+    document.querySelector("#menu-placeholder").hidden = index === 0 || index === 1 || index === 3 || index === 4;
   },
   onOpen() {
     keys.clear();
@@ -410,6 +441,8 @@ function frame(timestamp) {
   };
   const direction = input.x || input.y ? input : keyInput;
   if (!menu.isOpen() && move(state, direction, seconds)) markChanged();
+  updateNavigation();
+  minimap.tick(timestamp);
   updateLabels();
   if (state.scene === "space") drawSpace();
   else drawPlanet();
