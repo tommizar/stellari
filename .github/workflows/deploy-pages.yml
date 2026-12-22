@@ -33,12 +33,7 @@ jobs:
         with:
           enablement: true
       - name: Prepare static site
-        run: |
-          mkdir -p site/world site/creatures
-          cp index.html style.css app.js game.js site/
-          cp -R world/generated site/world/
-          cp -R creatures/generated site/creatures/
-          cp -R audio/generated input ui site/
+        run: sh scripts/prepare-site.sh site
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
