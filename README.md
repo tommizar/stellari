@@ -4,7 +4,7 @@ Un primo prototipo di avventura spaziale per browser, pensato per iPhone e Andro
 
 ## Giocare
 
-Apri il progetto tramite un server web. Per provarlo sul computer, nella cartella del progetto esegui:
+Apri il gioco pubblicato su [GitHub Pages](https://tommizar.github.io/stellari/). A ogni push su `main` parte automaticamente il deploy. Per provarlo localmente, nella cartella del progetto esegui:
 
 ```sh
 python3 -m http.server 8000
