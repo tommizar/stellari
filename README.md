@@ -14,6 +14,34 @@ Poi apri <http://localhost:8000>. Il progetto non richiede dipendenze da install
 
 Usa il joystick touch o i tasti freccia/WASD per muoverti. Avvicinati a Urania e premi **A** o **Invio** per atterrare; sulla superficie, torna alla navicella e premi di nuovo **A** per ripartire.
 
+### Start e Select
+
+| Comando | Tastiera | Gamepad standard | Touch / UI |
+| --- | --- | --- | --- |
+| Start: apre/chiude il menu e sospende movimento e azioni | P o Esc | Start (pulsante 9); B chiude | START; Chiudi nel menu |
+| Select: mostra/nasconde la scheda rapida dell'area corrente | Q | Select/Back (pulsante 8) | SELECT |
+| Sezioni del menu | Frecce | D-pad | Tocca la sezione |
+
+Il menu contiene quattro sezioni provvisorie e la sezione Musiche. Select è disponibile fuori dal menu; la scheda descrive l'area e l'azione attualmente suggerita. I pulsanti gamepad usano la mappatura standard del browser; movimento e azione con gamepad non sono ancora implementati.
+
+### Musica contestuale
+
+In **Start → Musiche**, premi **Attiva musica**: il browser richiede un gesto esplicito prima della riproduzione. La modalità automatica segue la scena; il selettore permette di scegliere una traccia o tornare al contesto. I cambi usano una dissolvenza incrociata di 1,5 secondi. Attualmente spazio e superficie usano `calm`; l'interfaccia del direttore prevede anche `orbit` → `calm`, `multiverse`/`wormhole` → `exploratory`, `battle` → `aggressive` e `chase`/`high-entropy` → `fast`. Questi ultimi stati non sono ancora presenti nel gioco e dovranno chiamare `AudioDirector.setContext` quando saranno implementati.
+
+Senza risorse audio, il sequencer Web Audio genera quattro composizioni deterministiche di circa tre minuti, con sezioni, modulazioni e variazioni. Un eventuale URL `.ogg` o `.wav` può essere aggiunto a una traccia in `audio/playlist.ts`; se il caricamento fallisce viene segnalato e usato il sequencer. Dopo la fine del file esterno prosegue il sequencer. Non sono inclusi file audio.
+
+I sorgenti TypeScript sono in `audio/`; i file JavaScript generati sono inclusi per giocare senza build. Dopo aver modificato i sorgenti, esegui `npm install` e `npm run build:audio` per rigenerarli.
+
+### Architettura prevista
+
+- `input/`: mappatura e stato dei comandi; `gamepad.js` rileva già le pressioni standard.
+- `ui/`: menu e schermate, inclusi mappa e Atlante; `start-menu.js` gestisce già il menu provvisorio.
+- `audio/`: direttore contestuale, sequencer armonico e loader di tracce esterne.
+- `world/`: future aree, contesto e interazioni ambientali.
+- `creatures/`: futuro catalogo dati di oltre 150 creature e progressi dell'Atlante.
+
+Le cartelle `world/` e `creatures/` e i relativi sistemi sono solo previsti.
+
 ## Stato del prototipo
 
 - Esplorazione dello spazio e di una piccola superficie di Urania.
@@ -28,7 +56,7 @@ L'obiettivo è un'avventura spaziale per telefono, giocabile da soli o con amici
 
 - Esplorare galassie e pianeti, scendere a piedi su mappe con percorsi e ostacoli, scoprire aree e completare missioni. Urania è il pianeta base.
 - Incontrare creature originali, affrontarle in combattimenti a turni e catturarle tramite l'**Aggancio di Fase**. Una squadra può avere fino a sei creature; le altre sono custodite nel **Pozzo di Stasi**.
-- Consultare l'**Atlante Quantico**, inizialmente pensato per 50 creature, e una raccolta di reliquie. Le reliquie e le risorse potranno sbloccare potenziamenti della navicella.
+- Consultare l'**Atlante Quantico**, previsto per oltre 150 creature, e una raccolta di reliquie. Le reliquie e le risorse potranno sbloccare potenziamenti della navicella.
 - Visitare centri di cura e officine, consultare una mappa del multiverso con percentuali di esplorazione e incontrare pericoli spaziali. Il carburante non è previsto come limite di movimento.
 - Usare grafica pixel art per il gioco, con una mappa del multiverso più dettagliata, e musica originale chiptune/pseudo-Goa. I comandi devono rimanere comodi e leggibili su schermi touch.
 

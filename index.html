@@ -18,6 +18,7 @@
       <canvas id="game" width="640" height="360" aria-label="Spazio e pianeta Urania"></canvas>
       <div class="view-label" id="view-label">SETTORE URANIA</div>
       <div class="hint" id="hint" role="status" aria-live="polite"></div>
+      <div id="area-card" class="area-card" role="status" aria-live="polite" hidden></div>
     </section>
 
     <section class="controls" aria-label="Comandi di gioco">
@@ -30,6 +31,10 @@
       </div>
       <div class="controls-center">
         <span id="save-status">Salvataggio locale</span>
+        <div class="system-controls">
+          <button id="select" type="button">SELECT</button>
+          <button id="start" type="button">START</button>
+        </div>
         <span>FRECCE / WASD<br>INVIO = AZIONE</span>
       </div>
       <div class="action-area">
@@ -38,6 +43,38 @@
       </div>
     </section>
   </main>
+  <div id="start-menu" class="start-menu" role="dialog" aria-modal="true" aria-labelledby="menu-title" hidden>
+    <div class="menu-content">
+      <div class="menu-header">
+        <h1 id="menu-title">Menu Start</h1>
+        <button id="menu-close" type="button" aria-label="Chiudi menu">Chiudi</button>
+      </div>
+      <div class="menu-tabs" role="tablist" aria-label="Sezioni del menu">
+        <button id="tab-map" type="button" role="tab" aria-controls="menu-panel">Mappa Multiverso</button>
+        <button id="tab-atlas" type="button" role="tab" aria-controls="menu-panel">Atlante</button>
+        <button id="tab-ship" type="button" role="tab" aria-controls="menu-panel">Modifiche Navicella</button>
+        <button id="tab-music" type="button" role="tab" aria-controls="menu-panel">Musiche</button>
+        <button id="tab-options" type="button" role="tab" aria-controls="menu-panel">Opzioni</button>
+      </div>
+      <section id="menu-panel" class="menu-panel" role="tabpanel">
+        <h2 id="menu-section"></h2>
+        <p id="menu-placeholder">Sezione in preparazione.</p>
+        <div id="music-controls" class="music-controls" hidden>
+          <label for="music-track">Traccia</label>
+          <select id="music-track">
+            <option value="auto">Automatica (contesto)</option>
+            <option value="calm">Orbita di Urania — calm</option>
+            <option value="exploratory">Orizzonti Quantici — exploratory</option>
+            <option value="aggressive">Convergenza — aggressive</option>
+            <option value="fast">Entropia — fast</option>
+          </select>
+          <button id="music-toggle" type="button">Attiva musica</button>
+          <p id="music-status" role="status" aria-live="polite">Musica disattivata.</p>
+        </div>
+      </section>
+      <p class="menu-help">Frecce: sezioni · Esc / P / Start: chiudi</p>
+    </div>
+  </div>
   <script type="module" src="app.js"></script>
 </body>
 </html>

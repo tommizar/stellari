@@ -1,4 +1,8 @@
 import { SPACE, TILE, MAP, SHIP, actionHint, interact, move, newGame, restoreGame } from "./game.js";
+import { createGamepadInput } from "./input/gamepad.js";
+import { createStartMenu } from "./ui/start-menu.js";
+import { AudioDirector, trackForMood } from "./audio/generated/playlist.js";
+import { AudioController } from "./audio/generated/AudioController.js";
 
 const canvas = document.querySelector("#game");
 const ctx = canvas.getContext("2d");
@@ -10,10 +14,61 @@ const saveStatus = document.querySelector("#save-status");
 const joystick = document.querySelector("#joystick");
 const stick = document.querySelector("#stick");
 const actionButton = document.querySelector("#action");
+const areaCard = document.querySelector("#area-card");
+const musicControls = document.querySelector("#music-controls");
+const musicTrack = document.querySelector("#music-track");
+const musicToggle = document.querySelector("#music-toggle");
+const musicStatus = document.querySelector("#music-status");
 const saveKey = "stellari-prototipo-v1";
 let state = newGame();
 let storageAvailable = true;
 let dirty = false;
+let musicEnabled = false;
+let audioWarning = "";
+const audioPlayer = new AudioController((message, error) => {
+  console.warn(message, error);
+  audioWarning = message;
+  musicStatus.textContent = message;
+});
+
+function audioError(error) {
+  console.error("Errore audio", error);
+  musicStatus.textContent = `Errore audio: ${error.message}`;
+}
+
+function updateMusicStatus() {
+  musicStatus.textContent = musicEnabled
+    ? `In riproduzione: ${trackForMood(audioDirector.mood).title}${audioWarning ? ` — ${audioWarning}` : ""}`
+    : "Musica disattivata.";
+}
+
+musicTrack.addEventListener("change", () => {
+  audioWarning = "";
+  audioDirector.setOverride(musicTrack.value === "auto" ? null : musicTrack.value)
+    .then(updateMusicStatus).catch(audioError);
+});
+musicToggle.addEventListener("click", async () => {
+  if (musicEnabled) {
+    audioDirector.disable();
+    musicEnabled = false;
+    musicToggle.textContent = "Attiva musica";
+    updateMusicStatus();
+    return;
+  }
+  musicToggle.disabled = true;
+  audioWarning = "";
+  try {
+    await audioDirector.enable();
+    musicEnabled = true;
+    musicToggle.textContent = "Disattiva musica";
+    updateMusicStatus();
+  } catch (error) {
+    audioDirector.disable();
+    audioError(error);
+  } finally {
+    musicToggle.disabled = false;
+  }
+});
 
 function storageError(message, error) {
   storageAvailable = false;
@@ -32,6 +87,7 @@ try {
 } catch (error) {
   storageError("Salvataggio locale non disponibile", error);
 }
+const audioDirector = new AudioDirector(audioPlayer, state.scene);
 
 function save() {
   if (!dirty || !storageAvailable) return;
@@ -79,7 +135,7 @@ function releaseStick() {
 }
 
 joystick.addEventListener("pointerdown", event => {
-  if (pointerId !== null) return;
+  if (pointerId !== null || menu.isOpen()) return;
   pointerId = event.pointerId;
   joystick.setPointerCapture(pointerId);
   updateStick(event);
@@ -98,20 +154,58 @@ joystick.addEventListener("lostpointercapture", event => {
 });
 
 function doAction() {
+  if (menu.isOpen()) return;
   if (interact(state)) {
     markChanged();
     updateLabels();
+    audioDirector.setContext(state.scene).then(updateMusicStatus).catch(audioError);
   }
 }
 actionButton.addEventListener("click", doAction);
 
+const menu = createStartMenu({
+  root: document.querySelector("#start-menu"),
+  tabs: [...document.querySelectorAll('[role="tab"]')],
+  panel: document.querySelector("#menu-panel"),
+  heading: document.querySelector("#menu-section"),
+  closeButton: document.querySelector("#menu-close"),
+  document,
+  onSelect(index) {
+    musicControls.hidden = index !== 3;
+    document.querySelector("#menu-placeholder").hidden = index === 3;
+  },
+  onOpen() {
+    keys.clear();
+    releaseStick();
+    areaCard.hidden = true;
+  },
+});
+
+function toggleAreaCard() {
+  if (menu.isOpen()) return;
+  areaCard.hidden = !areaCard.hidden;
+  updateLabels();
+}
+
+document.querySelector("#start").addEventListener("click", menu.toggle);
+document.querySelector("#select").addEventListener("click", toggleAreaCard);
+const gamepadInput = createGamepadInput();
+
 const movementKeys = new Set(["arrowleft", "arrowright", "arrowup", "arrowdown", "w", "a", "s", "d"]);
 window.addEventListener("keydown", event => {
   const key = event.key.toLowerCase();
-  if (movementKeys.has(key)) {
+  if (key === "p" || key === "escape") {
+    event.preventDefault();
+    if (!event.repeat) menu.toggle();
+  } else if (menu.isOpen()) {
+    menu.handleKey(event);
+  } else if (key === "q") {
+    event.preventDefault();
+    if (!event.repeat) toggleAreaCard();
+  } else if (movementKeys.has(key)) {
     event.preventDefault();
     keys.add(key);
-  } else if (key === "enter" || key === " ") {
+  } else if ((key === "enter" || key === " ") && !event.target.closest("button")) {
     event.preventDefault();
     if (!event.repeat) doAction();
   }
@@ -136,6 +230,9 @@ function updateLabels() {
   viewLabel.textContent = state.scene === "space" ? "SETTORE URANIA" : "URANIA · SUPERFICIE";
   const text = actionHint(state);
   if (hint.textContent !== text) hint.textContent = text;
+  if (!areaCard.hidden) {
+    areaCard.textContent = `${state.scene === "space" ? "Settore Urania · Spazio" : "Urania · Superficie"} — ${text}`;
+  }
 }
 
 function pixelRect(x, y, width, height, color) {
@@ -238,12 +335,19 @@ let lastFrame;
 function frame(timestamp) {
   const seconds = lastFrame === undefined ? 0 : (timestamp - lastFrame) / 1000;
   lastFrame = timestamp;
+  const gamepadButtons = gamepadInput(navigator.getGamepads ? navigator.getGamepads() : []);
+  if (gamepadButtons.has(9)) menu.toggle();
+  else if (menu.isOpen()) {
+    if (gamepadButtons.has(1)) menu.close();
+    else if (gamepadButtons.has(12) || gamepadButtons.has(14)) menu.navigate(-1);
+    else if (gamepadButtons.has(13) || gamepadButtons.has(15)) menu.navigate(1);
+  } else if (gamepadButtons.has(8)) toggleAreaCard();
   const keyInput = {
     x: Number(keys.has("arrowright") || keys.has("d")) - Number(keys.has("arrowleft") || keys.has("a")),
     y: Number(keys.has("arrowdown") || keys.has("s")) - Number(keys.has("arrowup") || keys.has("w")),
   };
   const direction = input.x || input.y ? input : keyInput;
-  if (move(state, direction, seconds)) markChanged();
+  if (!menu.isOpen() && move(state, direction, seconds)) markChanged();
   const resizeCanvas = () => {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
