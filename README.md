@@ -1,39 +1,31 @@
 # Stellari
 
-Un primo prototipo di avventura spaziale per browser, pensato per iPhone e Android.
+Prototipo di esplorazione fantascientifica per browser, pensato per iPhone e Android. Il documento [DESIGN.md](DESIGN.md) raccoglie pitch, cicli di gioco, campi, luoghi, potenziamenti e Atlante proposti.
 
 ## Giocare
 
-Apri il progetto tramite un server web. Per provarlo sul computer, nella cartella del progetto esegui:
+Nella cartella del progetto avvia un server web:
 
 ```sh
 python3 -m http.server 8000
 ```
 
-Poi apri <http://localhost:8000>. Il progetto non richiede dipendenze da installare. Per provarlo su un telefono serve pubblicarlo su un servizio di hosting oppure rendere il server raggiungibile sulla rete locale.
+Apri <http://localhost:8000>. Non occorrono dipendenze. Per giocare da un telefono serve pubblicare il progetto oppure rendere il server raggiungibile sulla rete locale.
 
-Usa il joystick touch o i tasti freccia/WASD per muoverti. Avvicinati a Urania e premi **A** o **Invio** per atterrare; sulla superficie, torna alla navicella e premi di nuovo **A** per ripartire.
+Muoviti con il joystick touch o frecce/WASD; avvicinati a Urania e premi **A** o **Invio** per atterrare. Sulla superficie torna alla navicella e premi **A** per ripartire.
 
-## Stato del prototipo
+Apri **Campo e nave** da qualsiasi posizione per esplorare una micro-anomalia e incontrare Fagocrono. Auralume ha quattro mosse; indebolisci Fagocrono fino a 25 Coerenza o meno e usa **Ancora vortice** prima che raggiunga zero. La cattura costa 8 Flusso e aumenta l'Entropia. Le tracce raccolte permettono di installare lo scafo armonico. **Ricostruisci** recupera Flusso e Coerenza producendo Entropia; **Trasferisci Entropia** sposta parte dell'Entropia locale fuori dal settore spendendo Flusso. A 80 Entropia locale i colpi nemici sono più forti. La navigazione ordinaria non consuma Flusso.
 
-- Esplorazione dello spazio e di una piccola superficie di Urania.
-- Salvataggio automatico **locale nel browser**: non è legato a un account e non si sincronizza tra dispositivi. Cancellare i dati del browser può cancellare i progressi.
-- Account, multiplayer, combattimenti e pubblicazione online non sono ancora implementati.
+L'**Atlante** mostra 13 schede, comprese quelle ancora in progetto; solo Auralume e Fagocrono sono utilizzati nello scontro attuale. I combattimenti del prototipo sono semplificati: Fagocrono usa una sola mossa, la squadra non è modificabile e le tipologie non influenzano ancora i danni. Ritirarsi termina l'incontro; una creatura sconfitta si disperde e lascia tracce anziché essere catturata.
 
-La grafica è originale e provvisoria. Il progetto è ispirato ai giochi di ruolo retro, senza utilizzare personaggi o risorse di altri giochi.
+## Stato e salvataggi
 
-## Direzione del gioco
+Sono giocabili movimento, atterraggio su Urania, gestione risorse semplificata, un incontro a turni, ancoraggio, un potenziamento e consultazione dell'Atlante. La micro-anomalia si apre dal pannello: non c'è ancora una transizione di scala navigabile. Wormhole, altri universi, boe, echi, maggior parte delle creature, audio, account e multiplayer sono proposte future, non funzionalità implementate.
 
-L'obiettivo è un'avventura spaziale per telefono, giocabile da soli o con amici online. Ogni giocatore avrà un account e progressi personali. Gli elementi sotto descrivono idee future, non funzionalità già presenti:
+Il salvataggio è automatico **locale nel browser**, non legato a un account né sincronizzato. I vecchi salvataggi di posizione vengono mantenuti e ricevono le nuove risorse iniziali. Gli incontri in corso non vengono salvati: riaprendo la pagina si torna all'esplorazione con le risorse e i progressi già registrati. Cancellare i dati del browser può cancellare i progressi.
 
-- Esplorare galassie e pianeti, scendere a piedi su mappe con percorsi e ostacoli, scoprire aree e completare missioni. Urania è il pianeta base.
-- Incontrare creature originali, affrontarle in combattimenti a turni e catturarle tramite l'**Aggancio di Fase**. Una squadra può avere fino a sei creature; le altre sono custodite nel **Pozzo di Stasi**.
-- Consultare l'**Atlante Quantico**, inizialmente pensato per 50 creature, e una raccolta di reliquie. Le reliquie e le risorse potranno sbloccare potenziamenti della navicella.
-- Visitare centri di cura e officine, consultare una mappa del multiverso con percentuali di esplorazione e incontrare pericoli spaziali. Il carburante non è previsto come limite di movimento.
-- Usare grafica pixel art per il gioco, con una mappa del multiverso più dettagliata, e musica originale chiptune/pseudo-Goa. I comandi devono rimanere comodi e leggibili su schermi touch.
-
-Il multiplayer, gli account e i salvataggi sincronizzati richiederanno servizi online separati dal repository; non sono inclusi in questo prototipo.
+La grafica è originale e provvisoria.
 
 ## Verifica
 
-Con Node.js installato, esegui `node --test` per i test della logica di gioco.
+Con Node.js installato, esegui `node --test`.

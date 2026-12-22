@@ -1,3 +1,5 @@
+import { newProgress, restoreProgress } from "./systems.js";
+
 export const SPACE = { width: 1600, height: 1000, planet: { x: 800, y: 500, radius: 62 } };
 export const TILE = 32;
 export const MAP = [
@@ -27,6 +29,7 @@ export function newGame() {
     space: { x: 650, y: 500 },
     player: { x: SHIP.x, y: SHIP.y + 38 },
     facing: { x: 1, y: 0 },
+    progress: newProgress(),
   };
 }
 
@@ -92,6 +95,8 @@ export function interact(state) {
 
 export function restoreGame(value) {
   if (!value || !["space", "planet"].includes(value.scene)) return null;
+  const progress = restoreProgress(value.progress);
+  if (!progress) return null;
   const validPoint = point => point && Number.isFinite(point.x) && Number.isFinite(point.y);
   if (!validPoint(value.space) || !validPoint(value.player) ||
       value.space.x < 12 || value.space.x > SPACE.width - 12 ||
@@ -99,5 +104,5 @@ export function restoreGame(value) {
       !canWalk(value.player.x, value.player.y)) return null;
   const facing = validPoint(value.facing) && Math.hypot(value.facing.x, value.facing.y) > 0
     ? value.facing : { x: 1, y: 0 };
-  return { scene: value.scene, space: { ...value.space }, player: { ...value.player }, facing: { ...facing } };
+  return { scene: value.scene, space: { ...value.space }, player: { ...value.player }, facing: { ...facing }, progress };
 }
