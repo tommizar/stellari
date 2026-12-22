@@ -12,7 +12,7 @@ python3 -m http.server 8000
 
 Poi apri <http://localhost:8000>. Il progetto non richiede dipendenze da installare. Per provarlo su un telefono serve pubblicarlo su un servizio di hosting oppure rendere il server raggiungibile sulla rete locale.
 
-Usa il joystick touch o i tasti freccia/WASD per muoverti. Avvicinati a Urania e premi **A** o **Invio** per atterrare; sulla superficie, torna alla navicella e premi di nuovo **A** per ripartire.
+Usa il joystick touch o i tasti freccia/WASD per muoverti. Avvicinati a Urania e premi **A** o **Invio** per atterrare; sulla superficie, esamina gli oggetti vicini con **A** o **Select**, oppure torna alla navicella e premi **A** per ripartire.
 
 ### Start e Select
 
@@ -22,7 +22,11 @@ Usa il joystick touch o i tasti freccia/WASD per muoverti. Avvicinati a Urania e
 | Select: mostra/nasconde la scheda rapida dell'area corrente | Q | Select/Back (pulsante 8) | SELECT |
 | Sezioni del menu | Frecce | D-pad | Tocca la sezione |
 
-Il menu contiene quattro sezioni provvisorie e la sezione Musiche. Select è disponibile fuori dal menu; la scheda descrive l'area e l'azione attualmente suggerita. I pulsanti gamepad usano la mappatura standard del browser; movimento e azione con gamepad non sono ancora implementati.
+Il menu contiene sezioni provvisorie, Musiche e Opzioni. In Opzioni, **Full Spectrum** (predefinito) include le letture adulte/sconce; **Sci-Fi/Filosofico** le filtra. La preferenza è salvata nel browser. Select è disponibile fuori dal menu: vicino a un oggetto mostra una lettura e la relativa nota tecnica, altrimenti mostra la scheda dell'area. I pulsanti gamepad usano la mappatura standard del browser; movimento e azione con gamepad non sono ancora implementati.
+
+### Interazioni ambientali
+
+`world/interactions.ts` definisce categorie, varianti di tono e note tecniche per reperti, pericoli, anomalie, cartelli e biomi. Le varianti vengono alternate senza ripetere subito la stessa battuta; il dataset include luoghi di pianeti e sistemi diversi, mentre solo i nodi posizionati su Urania sono attualmente interagibili sulla mappa.
 
 ### Musica contestuale
 
@@ -37,10 +41,10 @@ I sorgenti TypeScript sono in `audio/`; i file JavaScript generati sono inclusi 
 - `input/`: mappatura e stato dei comandi; `gamepad.js` rileva già le pressioni standard.
 - `ui/`: menu e schermate, inclusi mappa e Atlante; `start-menu.js` gestisce già il menu provvisorio.
 - `audio/`: direttore contestuale, sequencer armonico e loader di tracce esterne.
-- `world/`: future aree, contesto e interazioni ambientali.
+- `world/`: dati e risoluzione delle interazioni ambientali; `generated/` contiene il JavaScript distribuito.
 - `creatures/`: futuro catalogo dati di oltre 150 creature e progressi dell'Atlante.
 
-Le cartelle `world/` e `creatures/` e i relativi sistemi sono solo previsti.
+La cartella `creatures/` e il relativo sistema sono solo previsti.
 
 ## Stato del prototipo
 
@@ -64,4 +68,4 @@ Il multiplayer, gli account e i salvataggi sincronizzati richiederanno servizi o
 
 ## Verifica
 
-Con Node.js installato, esegui `node --test` per i test della logica di gioco.
+Con Node.js installato, esegui `npm ci` e `npm test` per compilare le interazioni TypeScript e verificare la logica di gioco.

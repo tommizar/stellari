@@ -1,3 +1,5 @@
+import { findNearbyInteractable, resolveInteraction } from "./world/generated/interactions.js";
+
 export const SPACE = { width: 1600, height: 1000, planet: { x: 800, y: 500, radius: 62 } };
 export const TILE = 32;
 export const MAP = [
@@ -27,6 +29,7 @@ export function newGame() {
     space: { x: 650, y: 500 },
     player: { x: SHIP.x, y: SHIP.y + 38 },
     facing: { x: 1, y: 0 },
+    lastInteraction: null,
   };
 }
 
@@ -71,20 +74,31 @@ export function actionHint(state) {
       ? "Premi A per atterrare su Urania"
       : "Raggiungi Urania con il joystick";
   }
-  return distance(state.player, SHIP) <= 55
-    ? "Premi A vicino alla navicella per ripartire"
-    : "Esplora Urania, poi torna alla navicella";
+  if (distance(state.player, SHIP) <= 55) return "Premi A vicino alla navicella per ripartire";
+  if (findNearbyInteractable("Urania", state.player)) return "Premi A per esaminare ciò che ti circonda";
+  return "Esplora Urania, poi torna alla navicella";
 }
 
-export function interact(state) {
-  if (state.scene === "space" && distance(state.space, SPACE.planet) <= SPACE.planet.radius + 45) {
-    state.scene = "planet";
-    state.player = { x: SHIP.x, y: SHIP.y + 38 };
-    return true;
-  }
+export function inspectNearby(state, preference = "full-spectrum") {
+  if (state.scene !== "planet") return false;
+  const node = findNearbyInteractable("Urania", state.player);
+  if (!node) return false;
+  state.lastInteraction = resolveInteraction(node, preference);
+  return true;
+}
+
+export function interact(state, preference = "full-spectrum") {
   if (state.scene === "planet" && distance(state.player, SHIP) <= 55) {
     state.scene = "space";
     state.space = { x: SPACE.planet.x - SPACE.planet.radius - 24, y: SPACE.planet.y };
+    state.lastInteraction = null;
+    return true;
+  }
+  if (inspectNearby(state, preference)) return true;
+  if (state.scene === "space" && distance(state.space, SPACE.planet) <= SPACE.planet.radius + 45) {
+    state.scene = "planet";
+    state.player = { x: SHIP.x, y: SHIP.y + 38 };
+    state.lastInteraction = null;
     return true;
   }
   return false;
@@ -99,5 +113,11 @@ export function restoreGame(value) {
       !canWalk(value.player.x, value.player.y)) return null;
   const facing = validPoint(value.facing) && Math.hypot(value.facing.x, value.facing.y) > 0
     ? value.facing : { x: 1, y: 0 };
-  return { scene: value.scene, space: { ...value.space }, player: { ...value.player }, facing: { ...facing } };
+  return {
+    scene: value.scene,
+    space: { ...value.space },
+    player: { ...value.player },
+    facing: { ...facing },
+    lastInteraction: null,
+  };
 }

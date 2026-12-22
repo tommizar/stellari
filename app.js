@@ -1,4 +1,4 @@
-import { SPACE, TILE, MAP, SHIP, actionHint, interact, move, newGame, restoreGame } from "./game.js";
+import { SPACE, TILE, MAP, SHIP, actionHint, interact, inspectNearby, move, newGame, restoreGame } from "./game.js";
 import { createGamepadInput } from "./input/gamepad.js";
 import { createStartMenu } from "./ui/start-menu.js";
 import { AudioDirector, trackForMood } from "./audio/generated/playlist.js";
@@ -19,6 +19,8 @@ const musicControls = document.querySelector("#music-controls");
 const musicTrack = document.querySelector("#music-track");
 const musicToggle = document.querySelector("#music-toggle");
 const musicStatus = document.querySelector("#music-status");
+const interactionControls = document.querySelector("#interaction-controls");
+const interactionTone = document.querySelector("#interaction-tone");
 const saveKey = "stellari-prototipo-v1";
 let state = newGame();
 let storageAvailable = true;
@@ -155,7 +157,8 @@ joystick.addEventListener("lostpointercapture", event => {
 
 function doAction() {
   if (menu.isOpen()) return;
-  if (interact(state)) {
+  if (interact(state, interactionTone.value)) {
+    if (state.lastInteraction) areaCard.hidden = false;
     markChanged();
     updateLabels();
     audioDirector.setContext(state.scene).then(updateMusicStatus).catch(audioError);
@@ -172,7 +175,8 @@ const menu = createStartMenu({
   document,
   onSelect(index) {
     musicControls.hidden = index !== 3;
-    document.querySelector("#menu-placeholder").hidden = index === 3;
+    interactionControls.hidden = index !== 4;
+    document.querySelector("#menu-placeholder").hidden = index === 3 || index === 4;
   },
   onOpen() {
     keys.clear();
@@ -183,12 +187,32 @@ const menu = createStartMenu({
 
 function toggleAreaCard() {
   if (menu.isOpen()) return;
+  if (inspectNearby(state, interactionTone.value)) {
+    areaCard.hidden = false;
+    updateLabels();
+    return;
+  }
   areaCard.hidden = !areaCard.hidden;
   updateLabels();
 }
 
 document.querySelector("#start").addEventListener("click", menu.toggle);
 document.querySelector("#select").addEventListener("click", toggleAreaCard);
+interactionTone.addEventListener("change", () => {
+  try {
+    localStorage.setItem("stellari-interaction-tone", interactionTone.value);
+  } catch (error) {
+    storageError("Impossibile salvare le opzioni su questo dispositivo", error);
+  }
+});
+try {
+  const savedTone = localStorage.getItem("stellari-interaction-tone");
+  if (savedTone === "full-spectrum" || savedTone === "sci-fi-philosophical") {
+    interactionTone.value = savedTone;
+  }
+} catch (error) {
+  storageError("Opzioni locali non disponibili", error);
+}
 const gamepadInput = createGamepadInput();
 
 const movementKeys = new Set(["arrowleft", "arrowright", "arrowup", "arrowdown", "w", "a", "s", "d"]);
@@ -231,7 +255,11 @@ function updateLabels() {
   const text = actionHint(state);
   if (hint.textContent !== text) hint.textContent = text;
   if (!areaCard.hidden) {
-    areaCard.textContent = `${state.scene === "space" ? "Settore Urania · Spazio" : "Urania · Superficie"} — ${text}`;
+    const place = state.scene === "space" ? "Settore Urania · Spazio" : "Urania · Superficie";
+    const reading = state.lastInteraction;
+    areaCard.textContent = reading
+      ? `${reading.line} — ${reading.technicalNote}`
+      : `${place} — ${text}`;
   }
 }
 

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SPACE, SHIP, actionHint, canWalk, interact, move, newGame, restoreGame } from "../game.js";
+import { SPACE, SHIP, actionHint, canWalk, interact, inspectNearby, move, newGame, restoreGame } from "../game.js";
+import { INTERACTABLE_NODES, createInteractionResolver } from "../world/generated/interactions.js";
 
 test("Urania is reachable and entering and leaving it preserves the journey", () => {
   const state = newGame();
@@ -10,7 +11,7 @@ test("Urania is reachable and entering and leaving it preserves the journey", ()
   assert.equal(interact(state), true);
   assert.equal(state.scene, "planet");
   assert.equal(canWalk(state.player.x, state.player.y), true);
-  state.player.x = SHIP.x + 100;
+  state.player.x = SHIP.x + 200;
   assert.equal(interact(state), false);
   state.player = { ...SHIP };
   assert.equal(interact(state), true);
@@ -40,4 +41,29 @@ test("restores valid progress and rejects invalid locations", () => {
   state.player = { x: -10, y: -10 };
   assert.equal(restoreGame(state), null);
   assert.equal(restoreGame(null), null);
+});
+
+test("interaction resolver filters crude lines and avoids repeating a variant", () => {
+  const node = INTERACTABLE_NODES.find(item => item.id === "urania-red-quantum-sea-sign");
+  const resolve = createInteractionResolver(() => 0);
+  const fullSpectrum = resolve(node, "full-spectrum");
+  const filtered = resolve(node, "sci-fi-philosophical");
+  const next = resolve(node, "full-spectrum");
+  assert.equal(fullSpectrum.tone, "adult_crude");
+  assert.equal(filtered.tone, "philosophical");
+  assert.notEqual(next.line, fullSpectrum.line);
+  assert.equal(fullSpectrum.technicalNote, node.technicalNote);
+});
+
+test("vast biomes prefer philosophical readings and nearby objects use Select/A inspection", () => {
+  const resolver = createInteractionResolver(() => 0);
+  const desert = INTERACTABLE_NODES.find(item => item.id === "urania-endless-glass-desert");
+  assert.equal(resolver(desert).tone, "philosophical");
+  const state = newGame();
+  state.scene = "planet";
+  state.player = { x: 450, y: 310 };
+  assert.equal(inspectNearby(state, "sci-fi-philosophical"), true);
+  assert.equal(state.lastInteraction.tone, "philosophical");
+  assert.equal(interact(state, "full-spectrum"), true);
+  assert.equal(state.lastInteraction.tone, "adult_crude");
 });

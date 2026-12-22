@@ -23,6 +23,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Build world interactions
+        run: |
+          npm ci
+          npm run build:world
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
@@ -31,6 +35,7 @@ jobs:
         run: |
           mkdir -p site
           cp index.html style.css app.js game.js site/
+          cp -R world/generated site/world/
           cp -R audio/generated input ui site/
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
