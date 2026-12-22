@@ -8,10 +8,34 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="game-shell">
+  <section id="login-screen" class="login-screen" hidden>
+    <form id="login-form" class="panel">
+      <h1 class="brand">STELLARI</h1>
+      <p>Accedi per iniziare la tua avventura.</p>
+      <label>Email <input id="email" type="email" autocomplete="username" required></label>
+      <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+      <button type="submit">Entra</button>
+      <p id="login-error" class="error" role="alert"></p>
+    </form>
+  </section>
+  <main class="game-shell" hidden>
     <header class="topbar">
       <div><span class="brand">STELLARI</span><span class="prototype">PROTOTIPO</span></div>
-      <div id="location" class="location">Spazio</div>
+      <div class="topbar-right">
+        <span id="player-name"></span>
+        <div id="location" class="location">Spazio</div>
+        <details class="settings">
+          <summary>Impostazioni</summary>
+          <div class="panel">
+            <form id="name-form">
+              <label>Nome personalizzato <input id="name-override" maxlength="40" placeholder="Nome automatico"></label>
+              <button type="submit">Salva nome</button>
+            </form>
+            <p id="profile-status" role="status"></p>
+            <button id="logout" type="button">Disconnessione / Cambio utente</button>
+          </div>
+        </details>
+      </div>
     </header>
 
     <section class="view" aria-label="Mondo di gioco">

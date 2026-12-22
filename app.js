@@ -1,4 +1,142 @@
 import { SPACE, TILE, MAP, SHIP, actionHint, interact, move, newGame, restoreGame } from "./game.js";
+import { playerName } from "./identity.js";
+
+const loginScreen = document.querySelector("#login-screen");
+const loginForm = document.querySelector("#login-form");
+const loginError = document.querySelector("#login-error");
+const gameShell = document.querySelector(".game-shell");
+const playerLabel = document.querySelector("#player-name");
+const nameForm = document.querySelector("#name-form");
+const nameInput = document.querySelector("#name-override");
+const profileStatus = document.querySelector("#profile-status");
+const sessionKey = "stellari-session-v1";
+const namesKey = "stellari-player-names-v1";
+let session = null;
+let names = Object.create(null);
+let gameRunning = false;
+
+try {
+  const savedNames = JSON.parse(localStorage.getItem(namesKey) || "{}");
+  if (!savedNames || typeof savedNames !== "object" || Array.isArray(savedNames)) throw new Error("Nomi non validi");
+  names = Object.assign(Object.create(null), savedNames);
+} catch (error) {
+  profileStatus.textContent = "Impossibile leggere i nomi salvati.";
+  console.error("Impossibile leggere i nomi salvati", error);
+}
+
+function showGame(profile) {
+  session = profile;
+  playerLabel.textContent = playerName(profile.email, names[profile.email]);
+  nameInput.value = typeof names[profile.email] === "string" ? names[profile.email] : "";
+  loginError.textContent = "";
+  loginScreen.hidden = true;
+  gameShell.hidden = false;
+  if (!gameRunning) {
+    gameRunning = true;
+    requestAnimationFrame(frame);
+  }
+}
+
+function showLogin(message = "") {
+  session = null;
+  gameShell.hidden = true;
+  loginScreen.hidden = false;
+  loginError.textContent = message;
+}
+
+loginForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = loginForm.querySelector("button");
+  button.disabled = true;
+  loginError.textContent = "";
+  try {
+    const response = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: document.querySelector("#email").value, password: document.querySelector("#password").value }),
+    });
+    const result = await response.json();
+    if (!response.ok) {
+      loginError.textContent = result.error || "Accesso non disponibile.";
+      return;
+    }
+    document.querySelector("#password").value = "";
+    try {
+      localStorage.setItem(sessionKey, JSON.stringify(result));
+    } catch (error) {
+      profileStatus.textContent = "Sessione non salvata: dovrai accedere di nuovo.";
+      console.error("Impossibile salvare la sessione", error);
+    }
+    showGame(result);
+  } catch (error) {
+    loginError.textContent = "Impossibile contattare il server. Riprova.";
+    console.error("Accesso non disponibile", error);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+nameForm.addEventListener("submit", event => {
+  event.preventDefault();
+  const override = nameInput.value.trim();
+  const updated = { ...names };
+  if (override) updated[session.email] = override;
+  else delete updated[session.email];
+  try {
+    localStorage.setItem(namesKey, JSON.stringify(updated));
+    names = Object.assign(Object.create(null), updated);
+    playerLabel.textContent = playerName(session.email, override);
+    profileStatus.textContent = "Nome salvato su questo dispositivo.";
+  } catch (error) {
+    profileStatus.textContent = "Impossibile salvare il nome.";
+    console.error("Impossibile salvare il nome", error);
+  }
+});
+
+document.querySelector("#logout").addEventListener("click", () => {
+  try {
+    localStorage.removeItem(sessionKey);
+  } catch (error) {
+    profileStatus.textContent = "Impossibile disconnettersi su questo dispositivo.";
+    console.error("Impossibile rimuovere la sessione", error);
+    return;
+  }
+  keys.clear();
+  releaseStick();
+  save();
+  document.querySelector(".settings").open = false;
+  showLogin();
+});
+
+async function restoreSession() {
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(sessionKey) || "null");
+  } catch (error) {
+    console.error("Impossibile leggere la sessione", error);
+    showLogin("Impossibile leggere la sessione salvata.");
+    return;
+  }
+  if (!saved?.isAuthenticated || typeof saved.token !== "string") {
+    showLogin();
+    return;
+  }
+  try {
+    const response = await fetch("/api/session", { headers: { Authorization: `Bearer ${saved.token}` } });
+    if (response.status === 401) {
+      localStorage.removeItem(sessionKey);
+      showLogin("Sessione scaduta o non valida. Accedi di nuovo.");
+    } else if (!response.ok) {
+      showLogin("Impossibile verificare la sessione. Riprova.");
+    } else {
+      const profile = await response.json();
+      showGame({ ...profile, token: saved.token });
+    }
+  } catch (error) {
+    console.error("Impossibile verificare la sessione", error);
+    showLogin("Impossibile verificare la sessione. Riprova.");
+  }
+}
 
 const canvas = document.querySelector("#game");
 const ctx = canvas.getContext("2d");
@@ -107,6 +245,7 @@ actionButton.addEventListener("click", doAction);
 
 const movementKeys = new Set(["arrowleft", "arrowright", "arrowup", "arrowdown", "w", "a", "s", "d"]);
 window.addEventListener("keydown", event => {
+  if (gameShell.hidden || event.target.closest("input, button, summary, textarea, select")) return;
   const key = event.key.toLowerCase();
   if (movementKeys.has(key)) {
     event.preventDefault();
@@ -235,7 +374,23 @@ function drawPlanet() {
 }
 
 let lastFrame;
+const resizeCanvas = () => {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const height = Math.round(640 * rect.height / rect.width);
+  if (canvas.width === 640 && canvas.height === height) return;
+  canvas.width = 640;
+  canvas.height = height;
+  ctx.imageSmoothingEnabled = false;
+};
+new ResizeObserver(resizeCanvas).observe(canvas);
+
 function frame(timestamp) {
+  if (gameShell.hidden) {
+    gameRunning = false;
+    lastFrame = undefined;
+    return;
+  }
   const seconds = lastFrame === undefined ? 0 : (timestamp - lastFrame) / 1000;
   lastFrame = timestamp;
   const keyInput = {
@@ -244,16 +399,6 @@ function frame(timestamp) {
   };
   const direction = input.x || input.y ? input : keyInput;
   if (move(state, direction, seconds)) markChanged();
-  const resizeCanvas = () => {
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const height = Math.round(640 * rect.height / rect.width);
-    if (canvas.width === 640 && canvas.height === height) return;
-    canvas.width = 640;
-    canvas.height = height;
-    ctx.imageSmoothingEnabled = false;
-  };
-  new ResizeObserver(resizeCanvas).observe(canvas);
   resizeCanvas();
   updateLabels();
   if (state.scene === "space") drawSpace();
@@ -262,4 +407,4 @@ function frame(timestamp) {
 }
 
 updateLabels();
-requestAnimationFrame(frame);
+restoreSession();
