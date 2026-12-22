@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10172d">
+  <title>Stellari - Prototipo</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-shell">
+    <header class="topbar">
+      <div><span class="brand">STELLARI</span><span class="prototype">PROTOTIPO</span></div>
+      <div id="location" class="location">Spazio</div>
+    </header>
+
+    <section class="view" aria-label="Mondo di gioco">
+      <canvas id="game" width="640" height="360" aria-label="Spazio e pianeta Urania"></canvas>
+      <div class="view-label" id="view-label">SETTORE URANIA</div>
+      <div class="hint" id="hint" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="controls" aria-label="Comandi di gioco">
+      <div class="joystick-area">
+        <div id="joystick" class="joystick" aria-label="Joystick virtuale" role="application">
+          <div class="joystick-cross"></div>
+          <div id="stick" class="stick"></div>
+        </div>
+        <span class="control-label">MUOVI</span>
+      </div>
+      <div class="controls-center">
+        <span id="save-status">Salvataggio locale</span>
+        <span>FRECCE / WASD<br>INVIO = AZIONE</span>
+      </div>
+      <div class="action-area">
+        <button id="action" class="action-button" type="button" aria-label="Azione">A</button>
+        <span class="control-label">AZIONE</span>
+      </div>
+    </section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
