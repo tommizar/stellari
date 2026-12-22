@@ -1,39 +1,49 @@
-# Stellari
+# Stellari — Campo Profondo
 
-Un primo prototipo di avventura spaziale per browser, pensato per iPhone e Android.
-
-## Giocare
-
-Apri il progetto tramite un server web. Per provarlo sul computer, nella cartella del progetto esegui:
+Avventura RPG locale per browser, senza dipendenze o servizi online. Avvia un server nella cartella del progetto:
 
 ```sh
 python3 -m http.server 8000
 ```
 
-Poi apri <http://localhost:8000>. Il progetto non richiede dipendenze da installare. Per provarlo su un telefono serve pubblicarlo su un servizio di hosting oppure rendere il server raggiungibile sulla rete locale.
+Apri <http://localhost:8000>. Su telefono, pubblica il progetto o rendi il server raggiungibile sulla rete locale.
 
-Usa il joystick touch o i tasti freccia/WASD per muoverti. Avvicinati a Urania e premi **A** o **Invio** per atterrare; sulla superficie, torna alla navicella e premi di nuovo **A** per ripartire.
+## Identità
 
-## Stato del prototipo
+Il gioco parte subito, senza accesso. Il browser non può leggere l'email dell'account o del dispositivo: puoi inserirla facoltativamente nelle impostazioni. Il nome viene cercato in `player-names.js`, ignorando maiuscole e minuscole; se non è presente si usa la parte prima di `@`, oppure `Esploratore` se non c'è un'email. Un nickname manuale prevale e può essere cancellato per tornare alla risoluzione automatica.
 
-- Esplorazione dello spazio e di una piccola superficie di Urania.
-- Salvataggio automatico **locale nel browser**: non è legato a un account e non si sincronizza tra dispositivi. Cancellare i dati del browser può cancellare i progressi.
-- Account, multiplayer, combattimenti e pubblicazione online non sono ancora implementati.
+Puoi modificare la tabella, per esempio:
 
-La grafica è originale e provvisoria. Il progetto è ispirato ai giochi di ruolo retro, senza utilizzare personaggi o risorse di altri giochi.
+```js
+export const PLAYER_NAMES = {
+  "player@example.com": "Pilota",
+};
+```
 
-## Direzione del gioco
+La tabella fa parte dei file distribuiti: chiunque possa aprire il sito può leggerne gli indirizzi. Non inserirvi email reali senza il consenso delle persone interessate. L'email inserita nelle impostazioni resta nel browser e nei JSON esportati; non viene verificata e non costituisce un'autenticazione.
 
-L'obiettivo è un'avventura spaziale per telefono, giocabile da soli o con amici online. Ogni giocatore avrà un account e progressi personali. Gli elementi sotto descrivono idee future, non funzionalità già presenti:
+## Build e pubblicazione
 
-- Esplorare galassie e pianeti, scendere a piedi su mappe con percorsi e ostacoli, scoprire aree e completare missioni. Urania è il pianeta base.
-- Incontrare creature originali, affrontarle in combattimenti a turni e catturarle tramite l'**Aggancio di Fase**. Una squadra può avere fino a sei creature; le altre sono custodite nel **Pozzo di Stasi**.
-- Consultare l'**Atlante Quantico**, inizialmente pensato per 50 creature, e una raccolta di reliquie. Le reliquie e le risorse potranno sbloccare potenziamenti della navicella.
-- Visitare centri di cura e officine, consultare una mappa del multiverso con percentuali di esplorazione e incontrare pericoli spaziali. Il carburante non è previsto come limite di movimento.
-- Usare grafica pixel art per il gioco, con una mappa del multiverso più dettagliata, e musica originale chiptune/pseudo-Goa. I comandi devono rimanere comodi e leggibili su schermi touch.
+```sh
+npm run build
+```
 
-Il multiplayer, gli account e i salvataggi sincronizzati richiederanno servizi online separati dal repository; non sono inclusi in questo prototipo.
+La cartella `dist/` contiene il sito statico, senza backend o dipendenze runtime. Pubblicala su un hosting statico con un URL stabile; tutti i percorsi sono relativi e funzionano anche sotto un sottopercorso. Per GitHub Pages configura la pubblicazione dal provider e dall'account abilitati; la disponibilità per repository privati dipende dal piano e dalle autorizzazioni. Una build si interrompe se `dist/` contiene file inattesi, per evitare di pubblicarli accidentalmente.
 
-## Verifica
+Il salvataggio del browser è legato all'origine del sito: passando dall'anteprima a un dominio permanente, esporta prima il JSON e importalo sul nuovo indirizzo. L'URL stabile rimane raggiungibile solo finché il servizio di hosting resta configurato e attivo.
 
-Con Node.js installato, esegui `node --test` per i test della logica di gioco.
+## Comandi
+
+Muoviti con D-pad, frecce o WASD. A/Invio interagisce vicino a una porta o a un cartello; B/Esc chiude i pannelli. SELECT apre la mappa, START il manuale. Nelle impostazioni puoi attivare lo schermo intero, se il browser lo supporta. Le creature visibili avviano un duello al contatto. Riduci la loro coerenza al 35% o meno per usare l'Aggancio di Fase. Se la squadra è piena, la forma passa al Pozzo di Stasi su Urania.
+
+La mappa permette di visitare i pianeti nelle galassie scoperte e tornare gratuitamente su Urania. Il centro di cura ripristina coerenza, razioni e carburante. L'archivio di ogni pianeta conserva una reliquia; obiettivi e reliquie alimentano i potenziamenti dell'officina. La propulsione sblocca nuove galassie. Le forme guadagnano Dati di Risonanza nei duelli e possono raggiungere il livello 100.
+
+La musica è sintetizzata nel browser: dieci arrangiamenti modulari senza durata fissa, più due sequenze di combattimento. Usa Play per iniziare; l'entropia del pianeta influenza il ritmo. Il browser può richiedere un'interazione prima di attivare l'audio.
+
+## Salvataggi
+
+Nome, squadra, stasi, atlante, reliquie, progressi, impostazioni e nebbia vengono salvati in `localStorage` sul dispositivo. Dalle impostazioni puoi esportare/importare JSON o effettuare un reset con conferma. Conserva una copia esportata: cancellare i dati del browser cancella anche il salvataggio. Un salvataggio non valido non viene sovrascritto automaticamente ed è esportabile dalle impostazioni. I salvataggi Campo Profondo versione 2 vengono migrati senza eliminare l'originale: il vecchio nome diventa un nickname manuale, che puoi cancellare nelle impostazioni. Il salvataggio del prototipo precedente rimane separato e non viene migrato automaticamente.
+
+## Verifica e risorse
+
+Esegui `npm test` con Node.js. Grafica e musica sono generate dal gioco. Il font Press Start 2P è distribuito con licenza SIL Open Font License, inclusa in `assets/OFL.txt`.

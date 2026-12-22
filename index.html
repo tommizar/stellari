@@ -3,41 +3,46 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#10172d">
-  <title>Stellari - Prototipo</title>
+  <meta name="theme-color" content="#111a24">
+  <title>Stellari — Campo Profondo</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="game-shell">
+  <main class="shell">
     <header class="topbar">
-      <div><span class="brand">STELLARI</span><span class="prototype">PROTOTIPO</span></div>
-      <div id="location" class="location">Spazio</div>
+      <div class="identity"><span class="badge" id="player-name"></span><span id="location">URANIA / SUPERFICIE</span></div>
+      <div class="audio-controls" aria-label="Controlli audio">
+        <button id="previous" aria-label="Brano precedente">|&lt;</button>
+        <button id="play" aria-label="Riproduci o pausa">&gt;||</button>
+        <button id="next" aria-label="Brano successivo">&gt;|</button>
+        <button id="settings" aria-label="Impostazioni"><span class="gear" aria-hidden="true"></span></button>
+      </div>
     </header>
-
+    <div class="brandline"><span>STELLARI <small>CAMPO PROFONDO</small></span><span id="save-status" role="status">SALVATAGGIO LOCALE</span></div>
     <section class="view" aria-label="Mondo di gioco">
-      <canvas id="game" width="640" height="360" aria-label="Spazio e pianeta Urania"></canvas>
-      <div class="view-label" id="view-label">SETTORE URANIA</div>
+      <canvas id="game" width="640" height="384" aria-label="Superficie del pianeta"></canvas>
+      <div class="world-label"><span id="planet-label">URANIA</span><small id="route-label"></small></div>
+      <div class="minimap-box"><canvas id="minimap" width="128" height="96" aria-label="Minimappa delle zone scoperte"></canvas><span id="completion">0% ESPLORATO</span></div>
       <div class="hint" id="hint" role="status" aria-live="polite"></div>
     </section>
-
-    <section class="controls" aria-label="Comandi di gioco">
-      <div class="joystick-area">
-        <div id="joystick" class="joystick" aria-label="Joystick virtuale" role="application">
-          <div class="joystick-cross"></div>
-          <div id="stick" class="stick"></div>
-        </div>
-        <span class="control-label">MUOVI</span>
+    <nav class="tabs" aria-label="Strumenti di bordo">
+      <button data-panel="map">MAPPA</button><button data-panel="atlas">ATLANTE</button><button data-panel="team">SQUADRA</button><button data-panel="manual">MANUALE</button>
+    </nav>
+    <section class="controls" aria-label="Comandi virtuali">
+      <div class="dpad" aria-label="Movimento">
+        <button data-move="up" aria-label="Su">▲</button><button data-move="left" aria-label="Sinistra">◀</button><button data-move="right" aria-label="Destra">▶</button><button data-move="down" aria-label="Giù">▼</button>
       </div>
-      <div class="controls-center">
-        <span id="save-status">Salvataggio locale</span>
-        <span>FRECCE / WASD<br>INVIO = AZIONE</span>
-      </div>
-      <div class="action-area">
-        <button id="action" class="action-button" type="button" aria-label="Azione">A</button>
-        <span class="control-label">AZIONE</span>
-      </div>
+      <div class="middle-controls"><div><button id="select">SELECT</button><button id="start">START</button></div><span>FRECCE / WASD · INVIO</span></div>
+      <div class="action-controls"><button id="cancel" class="round">B</button><button id="action" class="round primary">A</button></div>
     </section>
   </main>
+  <div id="overlay" class="overlay" hidden>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+      <div class="dialog-head"><h1 id="dialog-title"></h1><button id="close" aria-label="Chiudi">X</button></div>
+      <div id="dialog-content" class="dialog-content"></div>
+    </section>
+  </div>
+  <input id="import-file" type="file" accept="application/json,.json" hidden>
   <script type="module" src="app.js"></script>
 </body>
 </html>
