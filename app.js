@@ -1,4 +1,5 @@
 import { WIDTH, HEIGHT, GALAXIES, PLANETS, CREATURES, BUILDINGS, SIGNS, UPGRADES, maxHP, makeCreature, completion, planetById, galaxyById, newGame, tileAt, movePlayer, nearby, land, award, train, capture, heal, upgrade, restoreGame } from "./game.js";
+import { resolvePlayerName, validEmail } from "./identity.js";
 
 const $ = selector => document.querySelector(selector);
 const canvas = $("#game"), ctx = canvas.getContext("2d");
@@ -6,7 +7,8 @@ const mini = $("#minimap"), mctx = mini.getContext("2d");
 mctx.imageSmoothingEnabled = false;
 const worldView = { width: 640, height: 384 };
 const overlay = $("#overlay"), content = $("#dialog-content");
-const saveKey = "stellari-campo-profondo-v2";
+const saveKey = "stellari-campo-profondo-v3", legacySaveKey = "stellari-campo-profondo-v2";
+let sourceKey = saveKey;
 let state = newGame(), storageAvailable = true, saveTimer, battle = null, currentPanel = "", mapGalaxy = null;
 let message = "Esplora Urania. Avvicinati a una struttura e premi A.";
 let roam = [], ticks = 0;
@@ -18,11 +20,19 @@ function storageError(text, error) {
   console.error(text, error);
 }
 try {
-  const saved = localStorage.getItem(saveKey);
-  if (saved) {
+  let saved = localStorage.getItem(saveKey);
+  if (saved === null) {
+    saved = localStorage.getItem(legacySaveKey);
+    if (saved !== null) sourceKey = legacySaveKey;
+  }
+  if (saved !== null) {
     const restored = restoreGame(JSON.parse(saved));
     if (!restored) throw new Error("Dati non validi: il salvataggio originale è stato conservato.");
     state = restored;
+    if (sourceKey === legacySaveKey) {
+      localStorage.setItem(saveKey, JSON.stringify(state));
+      sourceKey = saveKey;
+    }
   }
 } catch (error) {
   storageError("SALVATAGGIO NON DISPONIBILE", error);
@@ -33,6 +43,7 @@ function save() {
   if (!storageAvailable) return;
   try {
     localStorage.setItem(saveKey, JSON.stringify(state));
+    sourceKey = saveKey;
     $("#save-status").textContent = "SALVATO SUL DISPOSITIVO";
   } catch (error) { storageError("ERRORE DI SALVATAGGIO", error); }
 }
@@ -72,7 +83,7 @@ function closePanel() {
 function notify(text) { message = text; updateHUD(); }
 function updateHUD() {
   const planet = planetById(state.planet);
-  $("#player-name").textContent = state.name;
+  $("#player-name").textContent = resolvePlayerName(state.identity);
   $("#location").textContent = `${planet.name.toUpperCase()} / SUPERFICIE`;
   $("#planet-label").textContent = planet.name.toUpperCase();
   $("#route-label").textContent = planet.terrain.toUpperCase();
@@ -458,14 +469,20 @@ function download(data, filename) {
 }
 function openSettings() {
   show("IMPOSTAZIONI", "settings");
-  const nameLabel = el("label", "NICKNAME ");
-  const name = el("input"); name.type = "text"; name.maxLength = 20; name.value = state.name;
+  const emailLabel = el("label", "EMAIL FACOLTATIVA ");
+  const email = el("input"); email.type = "email"; email.maxLength = 254; email.value = state.identity.email; email.autocomplete = "email";
+  emailLabel.append(email);
+  const nameLabel = el("label", "NICKNAME FACOLTATIVO ");
+  const name = el("input"); name.type = "text"; name.maxLength = 20; name.value = state.identity.nickname;
   nameLabel.append(name);
-  content.append(nameLabel, button("SALVA NOME", () => {
-    const value = name.value.trim();
-    if (!value) { content.prepend(el("p", "Il nome non può essere vuoto.", "danger")); return; }
-    state.name = value; changed(); openSettings();
-  }));
+  content.append(emailLabel, el("p", "Il browser non fornisce l'email automaticamente. L'indirizzo resta su questo dispositivo e nei salvataggi esportati.", "muted"),
+    nameLabel, el("p", "Lascia vuoto il nickname per usare la mappatura o la parte iniziale dell'email.", "muted"),
+    button("SALVA IDENTITÀ", () => {
+      const address = email.value.trim();
+      if (!validEmail(address)) { content.prepend(el("p", "Indirizzo email non valido.", "danger")); return; }
+      state.identity = { email: address, nickname: name.value.trim() };
+      changed(); openSettings();
+    }));
   for (const [label, key] of [["VOLUME MUSICA", "musicVolume"], ["VOLUME SFX", "sfxVolume"]]) {
     const line = el("p"), input = el("input");
     input.type = "range"; input.min = "0"; input.max = "1"; input.step = "0.05"; input.value = state[key];
@@ -488,7 +505,7 @@ function openSettings() {
   content.append(el("p", "I progressi rimangono in questo browser. Esporta una copia prima di cambiare dispositivo o cancellare i dati.", "muted"));
   content.append(button("ESPORTA JSON", () => {
     try {
-      const data = storageAvailable ? JSON.stringify(state, null, 2) : localStorage.getItem(saveKey);
+      const data = storageAvailable ? JSON.stringify(state, null, 2) : localStorage.getItem(sourceKey);
       if (!data) throw new Error("Nessun salvataggio originale disponibile.");
       download(data, "stellari-salvataggio.json");
     } catch (error) { console.error(error); content.prepend(el("p", `Esportazione non riuscita: ${error.message}`, "danger")); }

@@ -50,7 +50,7 @@ button:active { filter: brightness(1.3); }
 .dialog-content { overflow: auto; padding: 14px; line-height: 1.9; overflow-wrap: anywhere; }
 .dialog-content p { line-height: 2; }
 .dialog-content button { margin: 3px; max-width: 100%; font-size: 8px; overflow-wrap: anywhere; }
-.dialog-content input[type="text"] { background: #101f1b; border: 2px solid #779482; padding: 10px; color: #fff; max-width: 100%; user-select: text; -webkit-user-select: text; }
+.dialog-content input[type="text"], .dialog-content input[type="email"] { background: #101f1b; border: 2px solid #779482; padding: 10px; color: #fff; max-width: 100%; user-select: text; -webkit-user-select: text; }
 .dialog-content input[type="range"] { width: min(220px, 90%); accent-color: #aecda7; }
 .stack { display: grid; gap: 9px; }.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }.muted { color: #a2b7a7; }.accent { color: #e4c487; }.danger { color: #e9a198; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 8px; }

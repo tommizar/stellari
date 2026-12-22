@@ -1,3 +1,5 @@
+import { validEmail } from "./identity.js";
+
 export const WIDTH = 32;
 export const HEIGHT = 24;
 export const GALAXIES = [
@@ -44,7 +46,7 @@ export const UPGRADES = [
   { id: "shield", name: "Schermature", desc: "Protezione dagli ambienti instabili" },
 ];
 export const MAX_LEVEL = 100;
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 export const maxHP = creature => 20 + creature.level * 4 + creature.id % 5;
 export const makeCreature = (id, level = 5) => {
   const c = { id, level, resonance: 0 };
@@ -56,7 +58,7 @@ export const galaxyById = id => GALAXIES.find(g => g.id === id);
 
 export function newGame() {
   const state = {
-    version: SAVE_VERSION, name: "Tommi", planet: "urania", player: { x: 15, y: 13 },
+    version: SAVE_VERSION, identity: { email: "", nickname: "" }, planet: "urania", player: { x: 15, y: 13 },
     fog: {}, seen: [0], squad: [makeCreature(0)], stasis: [], relics: [],
     discovered: ["culla"], visited: ["urania"], upgrades: { hull: 0, anchor: 0, drive: 0, fuel: 0, shield: 0 },
     completed: [], command: 0, rations: 3, fuel: 6, musicVolume: 0.25, sfxVolume: 0.4,
@@ -146,7 +148,15 @@ export function upgrade(state, id) {
 }
 
 export function restoreGame(value) {
-  if (!value || value.version !== SAVE_VERSION || typeof value.name !== "string" || !value.name.trim() || value.name.length > 20 ||
+  if (value?.version === 2) {
+    if (typeof value.name !== "string" || !value.name.trim() || value.name.length > 20) return null;
+    value = { ...value, version: SAVE_VERSION, identity: { email: "", nickname: value.name.trim() } };
+    delete value.name;
+  }
+  if (!value || value.version !== SAVE_VERSION || !value.identity ||
+      !validEmail(value.identity.email) || value.identity.email !== value.identity.email.trim() ||
+      typeof value.identity.nickname !== "string" || value.identity.nickname.length > 20 ||
+      value.identity.nickname !== value.identity.nickname.trim() ||
       !planetById(value.planet) || !value.player || !walkable(value.player.x, value.player.y)) return null;
   const validIds = (arr, ids) => Array.isArray(arr) && new Set(arr).size === arr.length && arr.every(id => ids.includes(id));
   const validCreature = c => c && Number.isInteger(c.id) && c.id >= 0 && c.id < CREATURES.length &&

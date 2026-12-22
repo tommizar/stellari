@@ -4,7 +4,7 @@ import { BUILDINGS, CREATURES, GALAXIES, PLANETS, newGame, movePlayer, walkable,
 
 test("nuova partita, movimento, collisioni e nebbia persistente", () => {
   const s = newGame();
-  assert.equal(s.name, "Tommi");
+  assert.deepEqual(s.identity, { email: "", nickname: "" });
   assert.equal(s.planet, "urania");
   const initial = completion(s, "urania");
   for (let i = 0; i < 5; i++) assert.equal(movePlayer(s, 1, 0), true);
