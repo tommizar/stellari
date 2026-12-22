@@ -3,8 +3,8 @@ import { WIDTH, HEIGHT, GALAXIES, PLANETS, CREATURES, BUILDINGS, SIGNS, UPGRADES
 const $ = selector => document.querySelector(selector);
 const canvas = $("#game"), ctx = canvas.getContext("2d");
 const mini = $("#minimap"), mctx = mini.getContext("2d");
-ctx.imageSmoothingEnabled = false;
 mctx.imageSmoothingEnabled = false;
+const worldView = { width: 640, height: 384 };
 const overlay = $("#overlay"), content = $("#dialog-content");
 const saveKey = "stellari-campo-profondo-v2";
 let state = newGame(), storageAvailable = true, saveTimer, battle = null, currentPanel = "", mapGalaxy = null;
@@ -58,6 +58,7 @@ function button(text, fn, disabled = false) {
   return b;
 }
 function show(title, panel) {
+  clearInterval(repeatTimer);
   currentPanel = panel;
   $("#dialog-title").textContent = title;
   content.replaceChildren();
@@ -177,19 +178,19 @@ function drawShip(x, y) {
 }
 function drawWorld() {
   const planet = planetById(state.planet), size = 24;
-  const camX = Math.max(0, Math.min(WIDTH * size - canvas.width, state.player.x * size - canvas.width / 2 + size / 2));
-  const camY = Math.max(0, Math.min(HEIGHT * size - canvas.height, state.player.y * size - canvas.height / 2 + size / 2));
+  const camX = Math.max(0, Math.min(WIDTH * size - worldView.width, state.player.x * size - worldView.width / 2 + size / 2));
+  const camY = Math.max(0, Math.min(HEIGHT * size - worldView.height, state.player.y * size - worldView.height / 2 + size / 2));
   const fog = new Set(state.fog[state.planet] || []);
-  rect(0, 0, canvas.width, canvas.height, "#050b0d");
+  rect(0, 0, worldView.width, worldView.height, "#050b0a");
   for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
     if (!fog.has(y * WIDTH + x)) continue;
     const sx = x * size - camX, sy = y * size - camY;
-    if (sx < -size || sx > canvas.width || sy < -size || sy > canvas.height) continue;
+    if (sx < -size || sx > worldView.width || sy < -size || sy > worldView.height) continue;
     const tile = tileAt(x, y);
     rect(sx, sy, size, size, planet.color);
     if ((x * 7 + y * 13) % 5 === 0) rect(sx + 4, sy + 15, 3, 2, "#578f70");
     if (y === 10 || y === 16 || x === 15) { rect(sx, sy + 4, size, 16, "#c2b691"); rect(sx + 3, sy + 9, 3, 2, "#a59b7e"); }
-    if (tile === "water") { rect(sx, sy, size, size, planet.water); rect(sx + 4, sy + 8, 9, 2, "#a6d2c1"); rect(sx + 13, sy + 16, 7, 2, "#a6d2c1"); }
+    if (tile === "water") { rect(sx, sy, size, size, planet.water); rect(sx + 4, sy + 8, 9, 2, "#a6c5b3"); rect(sx + 13, sy + 16, 7, 2, "#a6c5b3"); }
     if (tile === "tree" || tile === "edge") {
       rect(sx + 9, sy + 13, 7, 10, "#584c3e"); rect(sx + 2, sy + 5, 20, 13, "#315d4c"); rect(sx + 5, sy + 1, 14, 12, "#498367"); rect(sx + 6, sy + 4, 5, 3, "#76ad7e");
     }
@@ -206,15 +207,26 @@ function drawWorld() {
   }
   for (const r of roam) if (fog.has(r.y * WIDTH + r.x)) creatureArt(ctx, r.id, r.x * size - camX, r.y * size - camY, size);
   for (let y = 0; y < HEIGHT; y++) for (let x = 0; x < WIDTH; x++) {
-    if (!fog.has(y * WIDTH + x)) rect(x * size - camX, y * size - camY, size, size, "#050b0d");
+    if (!fog.has(y * WIDTH + x)) rect(x * size - camX, y * size - camY, size, size, "#050b0a");
   }
   const px = state.player.x * size - camX, py = state.player.y * size - camY;
   rect(px + 6, py + 2, 12, 10, "#29383a"); rect(px + 8, py + 4, 8, 7, "#edc59d");
   rect(px + 5, py + 11, 14, 9, "#d7e4c5"); rect(px + 7, py + 12, 10, 4, "#88bfa9");
   rect(px + 6, py + 20, 5, 4, "#29383a"); rect(px + 13, py + 20, 5, 4, "#29383a");
-  mctx.fillStyle = "#050b0d"; mctx.fillRect(0, 0, mini.width, mini.height);
+  mctx.fillStyle = "#050b0a"; mctx.fillRect(0, 0, mini.width, mini.height);
   for (const i of fog) { const x = i % WIDTH, y = Math.floor(i / WIDTH); mctx.fillStyle = tileAt(x, y) === "water" ? planet.water : tileAt(x, y) === "building" ? "#dfc698" : planet.color; mctx.fillRect(x * 4, y * 4, 4, 4); }
   mctx.fillStyle = "#fff4b1"; mctx.fillRect(state.player.x * 4, state.player.y * 4, 4, 4);
+}
+function resizeWorld() {
+  const bounds = canvas.getBoundingClientRect();
+  if (!bounds.width || !bounds.height) return;
+  const ratio = bounds.width / bounds.height;
+  if (ratio > WIDTH / HEIGHT) { worldView.width = WIDTH * 24; worldView.height = Math.max(1, Math.round(worldView.width / ratio)); }
+  else { worldView.height = HEIGHT * 24; worldView.width = Math.max(1, Math.round(worldView.height * ratio)); }
+  canvas.width = worldView.width;
+  canvas.height = worldView.height;
+  ctx.imageSmoothingEnabled = false;
+  drawWorld();
 }
 function move(dx, dy) {
   if (!overlay.hidden) return;
@@ -461,6 +473,18 @@ function openSettings() {
     input.oninput = () => { state[key] = Number(input.value); changed(); };
     line.append(el("span", `${label} `), input); content.append(line);
   }
+  if (document.documentElement.requestFullscreen) {
+    content.append(button(document.fullscreenElement ? "ESCI DA SCHERMO INTERO" : "SCHERMO INTERO", async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+        openSettings();
+      } catch (error) {
+        console.error("Schermo intero non disponibile", error);
+        content.prepend(el("p", "Schermo intero non disponibile su questo browser.", "danger"));
+      }
+    }));
+  }
   content.append(el("p", "I progressi rimangono in questo browser. Esporta una copia prima di cambiare dispositivo o cancellare i dati.", "muted"));
   content.append(button("ESPORTA JSON", () => {
     try {
@@ -509,7 +533,7 @@ document.querySelectorAll("[data-move]").forEach(b => {
   b.addEventListener("pointerdown", event => {
     event.preventDefault(); stop(); b.setPointerCapture(event.pointerId);
     const direction = directions[b.dataset.move]; move(...direction);
-    repeatTimer = setInterval(() => move(...direction), 160);
+    if (overlay.hidden) repeatTimer = setInterval(() => move(...direction), 160);
   });
   b.addEventListener("pointerup", stop);
   b.addEventListener("pointercancel", stop);
@@ -526,4 +550,5 @@ window.addEventListener("keydown", event => {
 window.addEventListener("blur", () => { clearInterval(repeatTimer); save(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) { clearInterval(repeatTimer); save(); } });
 window.addEventListener("pagehide", save);
-spawnRoam(); updateHUD(); drawWorld();
+spawnRoam(); updateHUD(); resizeWorld();
+new ResizeObserver(resizeWorld).observe(canvas);

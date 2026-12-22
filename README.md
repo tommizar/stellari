@@ -10,7 +10,7 @@ Apri <http://localhost:8000>. Su telefono, pubblica il progetto o rendi il serve
 
 ## Comandi
 
-Muoviti con D-pad, frecce o WASD. A/Invio interagisce vicino a una porta o a un cartello; B/Esc chiude i pannelli. SELECT apre la mappa, START il manuale. Le creature visibili avviano un duello al contatto. Riduci la loro coerenza al 35% o meno per usare l'Aggancio di Fase. Se la squadra è piena, la forma passa al Pozzo di Stasi su Urania.
+Muoviti con D-pad, frecce o WASD. A/Invio interagisce vicino a una porta o a un cartello; B/Esc chiude i pannelli. SELECT apre la mappa, START il manuale. Nelle impostazioni puoi attivare lo schermo intero, se il browser lo supporta. Le creature visibili avviano un duello al contatto. Riduci la loro coerenza al 35% o meno per usare l'Aggancio di Fase. Se la squadra è piena, la forma passa al Pozzo di Stasi su Urania.
 
 La mappa permette di visitare i pianeti nelle galassie scoperte e tornare gratuitamente su Urania. Il centro di cura ripristina coerenza, razioni e carburante. L'archivio di ogni pianeta conserva una reliquia; obiettivi e reliquie alimentano i potenziamenti dell'officina. La propulsione sblocca nuove galassie. Le forme guadagnano Dati di Risonanza nei duelli e possono raggiungere il livello 100.
 
