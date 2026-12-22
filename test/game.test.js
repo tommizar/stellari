@@ -1,7 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SPACE, SHIP, actionHint, canWalk, interact, inspectNearby, move, newGame, restoreGame } from "../game.js";
+import { SPACE, SHIP, actionHint, canWalk, findLocation, getPlanetVisual, interact, inspectNearby, move, newGame, restoreGame, setDestination } from "../game.js";
 import { INTERACTABLE_NODES, createInteractionResolver } from "../world/generated/interactions.js";
+import { MULTIVERSE } from "../world/generated/navigationData.js";
 
 test("Urania is reachable and entering and leaving it preserves the journey", () => {
   const state = newGame();
@@ -17,6 +18,24 @@ test("Urania is reachable and entering and leaving it preserves the journey", ()
   assert.equal(interact(state), true);
   assert.equal(state.scene, "space");
   assert.match(actionHint(state), /atterrare/);
+});
+
+test("all registered destinations can be reached and have distinct visual profiles", () => {
+  const state = newGame();
+  const palettes = new Set();
+  const destinations = [];
+  for (const universe of MULTIVERSE.universes) {
+    for (const system of universe.systems) for (const planet of system.planets) {
+      destinations.push({ universe, system, planet });
+      assert.equal(setDestination(state, { universeId: universe.id, systemId: system.id, planetId: planet.id }), true);
+      assert.equal(state.location.planetId, planet.id);
+      assert.equal(state.scene, "space");
+      const visual = getPlanetVisual(planet.id);
+      palettes.add(`${visual.hue}-${visual.complement}`);
+    }
+  }
+  assert.ok(destinations.length >= 24);
+  assert.equal(palettes.size, destinations.length);
 });
 
 test("movement is bounded, normalized and respects obstacles", () => {

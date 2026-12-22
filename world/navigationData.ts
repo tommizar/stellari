@@ -128,5 +128,59 @@ export const MULTIVERSE: Multiverse = {
         },
       ],
     },
+    {
+      kind: "universe", id: "cristallina", name: "Arcipelago Cristallino", position: { x: 0.18, y: 0.78 },
+      features: [
+        { id: "vortice-prisma", name: "Wormhole Prisma", kind: "wormhole", status: "active", position: { x: 0.78, y: 0.28 } },
+        { id: "campo-cristalli", name: "Campo di Silicio", kind: "field", position: { x: 0.42, y: 0.68 } },
+      ],
+      systems: [
+        {
+          kind: "system", id: "sistema-prisma", name: "Sistema Prisma", position: { x: 0.3, y: 0.35 },
+          features: [{ id: "stazione-prisma", name: "Stazione Prisma", kind: "station", position: { x: 0.24, y: 0.34 } }],
+          planets: [
+            planet("prisma", "Prisma", "Laghi di Vetro", 0.35, 0.48),
+            planet("calce", "Calce", "Dune Calcinate", 0.58, 0.32),
+            planet("selenaria", "Selenaria", "Crateri Argentati", 0.77, 0.64),
+          ],
+        },
+        {
+          kind: "system", id: "sistema-reflex", name: "Sistema Reflex", position: { x: 0.72, y: 0.64 },
+          features: [{ id: "eco-reflex", name: "Eco Riflessa", kind: "anomaly", position: { x: 0.76, y: 0.26 } }],
+          planets: [
+            planet("reflex", "Reflex", "Montagne Specchio", 0.28, 0.62),
+            planet("opal", "Opal", "Tundra Opalescente", 0.52, 0.38),
+            planet("lume", "Lume", "Aurora Immobile", 0.78, 0.56),
+          ],
+        },
+      ],
+    },
+    {
+      kind: "universe", id: "noctis", name: "Dominio Noctis", position: { x: 0.82, y: 0.78 },
+      features: [
+        { id: "vortice-tenebra", name: "Wormhole Tenebra", kind: "wormhole", status: "unstable", position: { x: 0.18, y: 0.24 } },
+        { id: "nube-noctis", name: "Nube di Polvere Oscura", kind: "entropy", position: { x: 0.62, y: 0.72 } },
+      ],
+      systems: [
+        {
+          kind: "system", id: "sistema-oblivion", name: "Sistema Oblivion", position: { x: 0.32, y: 0.68 },
+          features: [{ id: "frattura-oblivion", name: "Frattura di Oblivion", kind: "anomaly", position: { x: 0.78, y: 0.38 } }],
+          planets: [
+            planet("oblivion", "Oblivion", "Occhio delle Tenebre", 0.32, 0.48),
+            planet("umbra", "Umbra", "Foresta Ombrale", 0.56, 0.66),
+            planet("corvus", "Corvus", "Altopiani Corvino", 0.78, 0.36),
+          ],
+        },
+        {
+          kind: "system", id: "sistema-eclisse", name: "Sistema Eclisse", position: { x: 0.68, y: 0.32 },
+          features: [{ id: "stazione-eclisse", name: "Stazione Eclisse", kind: "station", position: { x: 0.24, y: 0.72 } }],
+          planets: [
+            planet("eclisse", "Eclisse", "Anello in Ombra", 0.34, 0.36),
+            planet("raven", "Raven", "Canyon di Gas", 0.58, 0.58),
+            planet("nyx", "Nyx", "Oceano Sotterraneo", 0.8, 0.68),
+          ],
+        },
+      ],
+    },
   ],
 };

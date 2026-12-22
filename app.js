@@ -1,4 +1,4 @@
-import { SPACE, TILE, MAP, SHIP, actionHint, interact, inspectNearby, move, newGame, restoreGame } from "./game.js";
+import { SPACE, TILE, MAP, SHIP, actionHint, findLocation, getPlanetVisual, interact, inspectNearby, move, newGame, restoreGame, setDestination } from "./game.js";
 import { createGamepadInput } from "./input/gamepad.js";
 import { createStartMenu } from "./ui/start-menu.js";
 import { createAtlas } from "./ui/atlas.js";
@@ -137,24 +137,36 @@ function markChanged() {
 const navigation = new NavigationStore(state.navigation);
 const minimap = new ContextMinimap({ root: document.querySelector("#context-minimap"), store: navigation });
 new MultiverseMapOverlay({ root: mapControls, store: navigation });
+mapControls.addEventListener("stellari-travel", event => {
+  if (!setDestination(state, event.detail)) return;
+  menu.close();
+  updateNavigation();
+  markChanged();
+  updateLabels();
+  audioDirector.setContext(state.scene).then(updateMusicStatus).catch(audioError);
+});
 navigation.subscribe(markChanged);
 
 function updateNavigation() {
   const planet = state.scene === "planet";
+  const location = findLocation(state.location?.universeId, state.location?.systemId, state.location?.planetId);
+  const planetId = location?.planet.id ?? "urania";
+  const universeId = location?.universe.id ?? "primaria";
+  const systemId = location?.system.id ?? "sistema-urania";
   const position = planet
     ? { x: state.player.x / (MAP[0].length * TILE), y: state.player.y / (MAP.length * TILE) }
     : { x: state.space.x / SPACE.width, y: state.space.y / SPACE.height };
   navigation.setContext({
     scale: planet ? "planet" : "system",
-    universeId: "primaria",
-    systemId: "sistema-urania",
-    planetId: "urania",
+    universeId,
+    systemId,
+    planetId,
     position,
   });
   if (planet || Math.hypot(state.space.x - SPACE.planet.x, state.space.y - SPACE.planet.y) <= SPACE.planet.radius + 45) {
-    navigation.markPlanet("urania", "scanned");
+    navigation.markPlanet(planetId, "scanned");
   }
-  if (planet) navigation.markPlanet("urania", "visited");
+  if (planet) navigation.markPlanet(planetId, "visited");
 }
 
 updateNavigation();
@@ -301,12 +313,16 @@ document.addEventListener("visibilitychange", () => {
 window.addEventListener("pagehide", save);
 
 function updateLabels() {
-  locationLabel.textContent = state.scene === "space" ? "Spazio" : "Urania";
-  viewLabel.textContent = state.scene === "space" ? "SETTORE URANIA" : "URANIA · SUPERFICIE";
+  const location = findLocation(state.location?.universeId, state.location?.systemId, state.location?.planetId);
+  const planetName = location?.planet.name ?? "Urania";
+  const systemName = location?.system.name ?? "Sistema Urania";
+  const universeName = location?.universe.name ?? "Cintura Primaria";
+  locationLabel.textContent = state.scene === "space" ? `${universeName} · ${systemName}` : `${planetName} · Superficie`;
+  viewLabel.textContent = state.scene === "space" ? `SETTORE ${planetName.toUpperCase()}` : `${planetName.toUpperCase()} · ${location?.planet.biome.toUpperCase() ?? "SUPERFICIE"}`;
   const text = actionHint(state);
   if (hint.textContent !== text) hint.textContent = text;
   if (!areaCard.hidden) {
-    const place = state.scene === "space" ? "Settore Urania · Spazio" : "Urania · Superficie";
+    const place = state.scene === "space" ? `Settore ${planetName} · Spazio` : `${planetName} · Superficie`;
     const reading = state.lastInteraction;
     areaCard.textContent = reading
       ? `${reading.line} — ${reading.technicalNote}`
@@ -342,20 +358,22 @@ function drawShip(x, y, facing = { x: 0, y: -1 }) {
 }
 
 function drawSpace() {
-  pixelRect(0, 0, canvas.width, canvas.height, "#10182d");
+  const location = findLocation(state.location?.universeId, state.location?.systemId, state.location?.planetId);
+  const visual = getPlanetVisual(location?.planet.id ?? "urania");
+  pixelRect(0, 0, canvas.width, canvas.height, `hsl(${visual.hue} 32% 10%)`);
   const cam = camera(state.space, SPACE.width, SPACE.height);
   for (let i = 0; i < 260; i++) {
     const x = (i * 197 + 71) % SPACE.width - cam.x;
     const y = (i * 317 + (i % 7) * 67) % SPACE.height - cam.y;
-    pixelRect(x, y, i % 9 === 0 ? 3 : 2, i % 9 === 0 ? 3 : 2, i % 4 === 0 ? "#a3d8c6" : "#596b84");
+    pixelRect(x, y, i % 9 === 0 ? 3 : 2, i % 9 === 0 ? 3 : 2, i % 4 === 0 ? visual.spaceLight : `hsl(${visual.complement} 28% 40%)`);
   }
   const x = SPACE.planet.x - cam.x;
   const y = SPACE.planet.y - cam.y;
-  ctx.fillStyle = "#345d75";
+  ctx.fillStyle = visual.space;
   ctx.beginPath();
   ctx.arc(x, y, SPACE.planet.radius + 5, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = "#507f91";
+  ctx.fillStyle = visual.spaceLight;
   ctx.beginPath();
   ctx.arc(x, y, SPACE.planet.radius, 0, Math.PI * 2);
   ctx.fill();
@@ -363,38 +381,40 @@ function drawSpace() {
   ctx.beginPath();
   ctx.arc(x, y, SPACE.planet.radius - 3, 0, Math.PI * 2);
   ctx.clip();
-  pixelRect(x - 54, y - 25, 45, 13, "#8bc394");
-  pixelRect(x - 32, y - 38, 42, 18, "#8bc394");
-  pixelRect(x + 12, y - 7, 45, 22, "#8bc394");
-  pixelRect(x - 22, y + 20, 50, 16, "#8bc394");
-  pixelRect(x - 42, y + 14, 22, 12, "#8bc394");
+  pixelRect(x - 54, y - 25, 45, 13, visual.land);
+  pixelRect(x - 32, y - 38, 42, 18, visual.land);
+  pixelRect(x + 12, y - 7, 45, 22, visual.land);
+  pixelRect(x - 22, y + 20, 50, 16, visual.land);
+  pixelRect(x - 42, y + 14, 22, 12, visual.land);
   ctx.restore();
   ctx.fillStyle = "#d8efd1";
   ctx.font = "bold 12px monospace";
   ctx.textAlign = "center";
-  ctx.fillText("URANIA", x, y - 78);
+  ctx.fillText((location?.planet.name ?? "URANIA").toUpperCase(), x, y - 78);
   drawShip(state.space.x - cam.x, state.space.y - cam.y, state.facing);
 }
 
 function drawPlanet() {
-  pixelRect(0, 0, canvas.width, canvas.height, "#497a62");
+  const location = findLocation(state.location?.universeId, state.location?.systemId, state.location?.planetId);
+  const visual = getPlanetVisual(location?.planet.id ?? "urania");
+  pixelRect(0, 0, canvas.width, canvas.height, visual.surface);
   const cam = camera(state.player, MAP[0].length * TILE, MAP.length * TILE);
   MAP.forEach((row, rowIndex) => {
     [...row].forEach((tile, col) => {
       const x = col * TILE - cam.x;
       const y = rowIndex * TILE - cam.y;
       if (x < -TILE || x > canvas.width || y < -TILE || y > canvas.height) return;
-      pixelRect(x, y, TILE, TILE, (rowIndex + col) % 2 ? "#79a970" : "#80b477");
-      pixelRect(x + 4, y + 21, 3, 3, "#699b68");
+      pixelRect(x, y, TILE, TILE, (rowIndex + col) % 2 ? visual.surface : visual.surfaceAlt);
+      pixelRect(x + 4, y + 21, 3, 3, visual.land);
       if (tile === "~") {
-        pixelRect(x, y, TILE, TILE, "#4e8d9c");
-        pixelRect(x + 5, y + 9, 12, 2, "#83c2bd");
-        pixelRect(x + 17, y + 22, 9, 2, "#83c2bd");
+        pixelRect(x, y, TILE, TILE, `hsl(${visual.complement} 45% 34%)`);
+        pixelRect(x + 5, y + 9, 12, 2, visual.spaceLight);
+        pixelRect(x + 17, y + 22, 9, 2, visual.spaceLight);
       } else if (tile === "T" || tile === "#") {
         pixelRect(x + 12, y + 18, 8, 12, "#725642");
-        pixelRect(x + 4, y + 8, 24, 16, "#346d58");
-        pixelRect(x + 8, y + 3, 16, 8, "#4b8a62");
-        pixelRect(x + 7, y + 10, 7, 4, "#6aa471");
+        pixelRect(x + 4, y + 8, 24, 16, visual.land);
+        pixelRect(x + 8, y + 3, 16, 8, visual.accent);
+        pixelRect(x + 7, y + 10, 7, 4, visual.surfaceAlt);
       }
     });
   });

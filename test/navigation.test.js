@@ -23,7 +23,7 @@ test("gerarchia e percentuali si aggregano dalle esplorazioni dei pianeti", () =
   assert.equal(explorationPercent(planet, data), 50);
   assert.equal(explorationPercent(system, data), 17);
   assert.equal(explorationPercent(universe, data), 9);
-  assert.equal(explorationPercent(MULTIVERSE, data), 5);
+  assert.equal(explorationPercent(MULTIVERSE, data), 2);
   assert.equal(explorationState(50), "in_progress");
   for (const u of MULTIVERSE.universes) for (const s of u.systems) for (const p of s.planets) {
     for (const flag of ["scanned", "visited", "creaturesDiscovered", "anomaliesAnalyzed"]) store.markPlanet(p.id, flag);

@@ -1,5 +1,6 @@
 import { findNearbyInteractable, resolveInteraction } from "./world/generated/interactions.js";
 import { createNavigationData, restoreNavigationData } from "./world/generated/navigation.js";
+import { MULTIVERSE } from "./world/generated/navigationData.js";
 
 export const SPACE = { width: 1600, height: 1000, planet: { x: 800, y: 500, radius: 62 } };
 export const TILE = 32;
@@ -24,6 +25,30 @@ export const MAP = [
 ];
 export const SHIP = { x: 12 * TILE + TILE / 2, y: 8 * TILE + TILE / 2 };
 
+export function findLocation(universeId, systemId, planetId) {
+  const universe = MULTIVERSE.universes.find(item => item.id === universeId);
+  const system = universe?.systems.find(item => item.id === systemId);
+  const planet = system?.planets.find(item => item.id === planetId);
+  return universe && system && planet ? { universe, system, planet } : null;
+}
+
+export function getPlanetVisual(planetId) {
+  let hash = 0;
+  for (const character of planetId) hash = ((hash * 31) + character.charCodeAt(0)) >>> 0;
+  const hue = hash % 360;
+  const complement = (hue + 95 + (hash % 70)) % 360;
+  return {
+    hue,
+    complement,
+    space: `hsl(${hue} 48% 38%)`,
+    spaceLight: `hsl(${complement} 55% 58%)`,
+    surface: `hsl(${hue} 38% 42%)`,
+    surfaceAlt: `hsl(${hue + 12} 40% 53%)`,
+    land: `hsl(${complement} 34% 48%)`,
+    accent: `hsl(${hue} 58% 66%)`,
+  };
+}
+
 export function newGame() {
   return {
     scene: "space",
@@ -32,7 +57,19 @@ export function newGame() {
     facing: { x: 1, y: 0 },
     lastInteraction: null,
     navigation: createNavigationData(),
+    location: { universeId: "primaria", systemId: "sistema-urania", planetId: "urania" },
   };
+}
+
+export function setDestination(state, location) {
+  const resolved = findLocation(location.universeId, location.systemId, location.planetId);
+  if (!resolved) return false;
+  state.location = { universeId: resolved.universe.id, systemId: resolved.system.id, planetId: resolved.planet.id };
+  state.scene = "space";
+  state.space = { x: 650, y: 500 };
+  state.player = { x: SHIP.x, y: SHIP.y + 38 };
+  state.lastInteraction = null;
+  return true;
 }
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -71,19 +108,23 @@ export function move(state, input, seconds) {
 }
 
 export function actionHint(state) {
+  const location = findLocation(state.location?.universeId, state.location?.systemId, state.location?.planetId);
+  const planetName = location?.planet.name ?? "Urania";
   if (state.scene === "space") {
     return distance(state.space, SPACE.planet) <= SPACE.planet.radius + 45
-      ? "Premi A per atterrare su Urania"
-      : "Raggiungi Urania con il joystick";
+      ? `Premi A per atterrare su ${planetName}`
+      : `Raggiungi ${planetName} con il joystick`;
   }
   if (distance(state.player, SHIP) <= 55) return "Premi A vicino alla navicella per ripartire";
-  if (findNearbyInteractable("Urania", state.player)) return "Premi A per esaminare ciò che ti circonda";
-  return "Esplora Urania, poi torna alla navicella";
+  if (findNearbyInteractable(planetName, state.player)) return "Premi A per esaminare ciò che ti circonda";
+  return `Esplora ${planetName}, poi torna alla navicella`;
 }
 
 export function inspectNearby(state, preference = "full-spectrum") {
   if (state.scene !== "planet") return false;
-  const node = findNearbyInteractable("Urania", state.player);
+  const location = findLocation(state.location?.universeId, state.location?.systemId, state.location?.planetId);
+  const planetName = location?.planet.name ?? "Urania";
+  const node = findNearbyInteractable(planetName, state.player);
   if (!node) return false;
   state.lastInteraction = resolveInteraction(node, preference);
   return true;
@@ -117,6 +158,8 @@ export function restoreGame(value) {
       !canWalk(value.player.x, value.player.y)) return null;
   const facing = validPoint(value.facing) && Math.hypot(value.facing.x, value.facing.y) > 0
     ? value.facing : { x: 1, y: 0 };
+  const locationValue = value.location ?? { universeId: "primaria", systemId: "sistema-urania", planetId: "urania" };
+  if (!findLocation(locationValue.universeId, locationValue.systemId, locationValue.planetId)) return null;
   return {
     scene: value.scene,
     space: { ...value.space },
@@ -124,5 +167,6 @@ export function restoreGame(value) {
     facing: { ...facing },
     lastInteraction: null,
     navigation,
+    location: { ...locationValue },
   };
 }

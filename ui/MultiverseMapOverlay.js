@@ -15,6 +15,7 @@ export class MultiverseMapOverlay {
     this.back = root.querySelector("#map-back");
     this.setRoute = root.querySelector("#map-set-route");
     this.clearRoute = root.querySelector("#map-clear-route");
+    this.travel = root.querySelector("#map-travel");
     this.path = [store.world];
     this.selected = store.world;
     this.back.addEventListener("click", () => {
@@ -25,6 +26,15 @@ export class MultiverseMapOverlay {
     });
     this.setRoute.addEventListener("click", () => store.setWaypoint(this.selected.id));
     this.clearRoute.addEventListener("click", () => store.setWaypoint(null));
+    this.travel?.addEventListener("click", () => {
+      if (this.selected.kind !== "planet") return;
+      const system = this.path.find(item => item.kind === "system");
+      const universe = this.path.find(item => item.kind === "universe");
+      if (!system || !universe) return;
+      this.root.dispatchEvent(new CustomEvent("stellari-travel", {
+        detail: { universeId: universe.id, systemId: system.id, planetId: this.selected.id },
+      }));
+    });
     store.subscribe(() => this.render());
     this.render();
   }
@@ -34,6 +44,7 @@ export class MultiverseMapOverlay {
     this.breadcrumb.textContent = this.path.map(item => item.name).join(" / ");
     this.back.disabled = this.path.length === 1;
     this.setRoute.disabled = this.selected.id === this.store.world.id;
+    if (this.travel) this.travel.disabled = this.selected.kind !== "planet";
     this.clearRoute.disabled = this.store.data.waypoint === null;
     const waypoint = this.store.data.waypoint && this.store.index.get(this.store.data.waypoint);
     this.route.textContent = waypoint ? `Waypoint: ${waypoint.name} · rotta cartografica, salto non ancora disponibile` : "Nessun waypoint impostato.";
