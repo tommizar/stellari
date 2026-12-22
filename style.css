@@ -41,7 +41,7 @@ button { font: inherit; }
   background: #080e1b;
   border: 3px solid #536e65;
 }
-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; image-rendering: crisp-edges; image-rendering: pixelated; }
 .view-label, .hint {
   position: absolute;
   padding: 6px 8px;
@@ -111,6 +111,15 @@ canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%
   font: inherit;
 }
 .music-controls p { flex-basis: 100%; }
+.atlas-detail { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.atlas-detail > div { flex: 1 1 260px; }
+.atlas-detail h3 { margin: 0; font-size: 15px; }
+.atlas-preview, .atlas-thumbnail { position: static; inset: auto; flex: none; background: #19283a; }
+.atlas-preview { width: 128px; height: 128px; border: 1px solid #536e65; }
+.atlas-thumbnail { width: 64px; height: 64px; }
+.atlas-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 6px; max-height: 260px; overflow-y: auto; }
+.atlas-list .atlas-creature { display: grid; justify-items: center; gap: 4px; padding: 6px; font-size: 10px; text-align: center; overflow-wrap: anywhere; }
+.atlas-list .atlas-creature[aria-pressed="true"] { border-color: #ffc691; background: #49675c; }
 .menu-help { margin-bottom: 0; }
 .controls {
   min-height: 160px;

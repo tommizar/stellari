@@ -34,6 +34,8 @@ Il menu contiene sezioni provvisorie, Musiche e Opzioni. In Opzioni, **Full Spec
 
 `discovered` e `captured` sono sempre `false` nel seed; i progressi futuri dovranno essere salvati separatamente per giocatore, indicizzati per ID, senza modificare il catalogo condiviso. Dopo una modifica, `npm run build:creatures` rigenera il JavaScript distribuito in `creatures/generated/`.
 
+In **Start → Atlante** è disponibile l'anteprima di tutte le creature, con miniature e viste animate. La pipeline `creatures/sprites/` genera immagini pixel art deterministiche per scala, tipo e bioma; un registro permette di sostituirle con PNG o sprite-sheet personalizzati. Le specifiche di formato e registrazione sono in `creatures/sprites/README.md`. Le animazioni sono anteprime: combattimento, incontri e catture non sono ancora collegati al gioco.
+
 ### Musica contestuale
 
 In **Start → Musiche**, premi **Attiva musica**: il browser richiede un gesto esplicito prima della riproduzione. La modalità automatica segue la scena; il selettore permette di scegliere una traccia o tornare al contesto. I cambi usano una dissolvenza incrociata di 1,5 secondi. Attualmente spazio e superficie usano `calm`; l'interfaccia del direttore prevede anche `orbit` → `calm`, `multiverse`/`wormhole` → `exploratory`, `battle` → `aggressive` e `chase`/`high-entropy` → `fast`. Questi ultimi stati non sono ancora presenti nel gioco e dovranno chiamare `AudioDirector.setContext` quando saranno implementati.
@@ -50,7 +52,7 @@ I sorgenti TypeScript sono in `audio/`; i file JavaScript generati sono inclusi 
 - `world/`: dati e risoluzione delle interazioni ambientali; `generated/` contiene il JavaScript distribuito.
 - `creatures/`: catalogo dati delle creature; incontri, catture e progressi dell'Atlante sono futuri.
 
-Il catalogo non è ancora collegato al gioco o all'Atlante.
+Il catalogo è visibile come anteprima nell'Atlante; non è ancora collegato a incontri o progressi.
 
 ## Stato del prototipo
 

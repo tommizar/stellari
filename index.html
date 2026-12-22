@@ -59,6 +59,35 @@
       <section id="menu-panel" class="menu-panel" role="tabpanel">
         <h2 id="menu-section"></h2>
         <p id="menu-placeholder">Sezione in preparazione.</p>
+        <div id="atlas-controls" hidden>
+          <p>Anteprima del catalogo: incontri e catture non sono ancora implementati.</p>
+          <div class="atlas-detail">
+            <canvas id="atlas-preview" class="atlas-preview" width="128" height="128" role="img"></canvas>
+            <div>
+              <h3 id="atlas-creature-name"></h3>
+              <p id="atlas-description"></p>
+              <div class="music-controls">
+                <label for="atlas-view">Vista</label>
+                <select id="atlas-view">
+                  <option value="portrait">Ritratto Atlante</option>
+                  <option value="battle-enemy">Combattimento: nemico</option>
+                  <option value="battle-player">Combattimento: giocatore</option>
+                  <option value="overworld">Overworld</option>
+                </select>
+                <label for="atlas-animation">Animazione</label>
+                <select id="atlas-animation">
+                  <option value="idle">Idle</option>
+                  <option value="move">Movimento</option>
+                  <option value="attack">Attacco</option>
+                  <option value="damage">Danno</option>
+                  <option value="capture">Cattura</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <p id="atlas-status" role="status"></p>
+          <div id="atlas-list" class="atlas-list" aria-label="Creature del catalogo"></div>
+        </div>
         <div id="music-controls" class="music-controls" hidden>
           <label for="music-track">Traccia</label>
           <select id="music-track">

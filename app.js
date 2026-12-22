@@ -1,6 +1,7 @@
 import { SPACE, TILE, MAP, SHIP, actionHint, interact, inspectNearby, move, newGame, restoreGame } from "./game.js";
 import { createGamepadInput } from "./input/gamepad.js";
 import { createStartMenu } from "./ui/start-menu.js";
+import { createAtlas } from "./ui/atlas.js";
 import { AudioDirector, trackForMood } from "./audio/generated/playlist.js";
 import { AudioController } from "./audio/generated/AudioController.js";
 
@@ -21,6 +22,8 @@ const musicToggle = document.querySelector("#music-toggle");
 const musicStatus = document.querySelector("#music-status");
 const interactionControls = document.querySelector("#interaction-controls");
 const interactionTone = document.querySelector("#interaction-tone");
+const atlasControls = document.querySelector("#atlas-controls");
+const atlas = createAtlas({ document, root: atlasControls });
 const saveKey = "stellari-prototipo-v1";
 let state = newGame();
 let storageAvailable = true;
@@ -174,9 +177,10 @@ const menu = createStartMenu({
   closeButton: document.querySelector("#menu-close"),
   document,
   onSelect(index) {
+    atlasControls.hidden = index !== 1;
     musicControls.hidden = index !== 3;
     interactionControls.hidden = index !== 4;
-    document.querySelector("#menu-placeholder").hidden = index === 3 || index === 4;
+    document.querySelector("#menu-placeholder").hidden = index === 1 || index === 3 || index === 4;
   },
   onOpen() {
     keys.clear();
@@ -359,10 +363,24 @@ function drawPlanet() {
   pixelRect(x + 1, y + 10, 5, 5, "#34475b");
 }
 
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  const height = Math.round(640 * rect.height / rect.width);
+  if (canvas.width === 640 && canvas.height === height) return;
+  canvas.width = 640;
+  canvas.height = height;
+  ctx.imageSmoothingEnabled = false;
+}
+
+new ResizeObserver(resizeCanvas).observe(canvas);
+resizeCanvas();
+
 let lastFrame;
 function frame(timestamp) {
   const seconds = lastFrame === undefined ? 0 : (timestamp - lastFrame) / 1000;
   lastFrame = timestamp;
+  if (menu.isOpen()) atlas.tick(timestamp);
   const gamepadButtons = gamepadInput(navigator.getGamepads ? navigator.getGamepads() : []);
   if (gamepadButtons.has(9)) menu.toggle();
   else if (menu.isOpen()) {
@@ -376,17 +394,6 @@ function frame(timestamp) {
   };
   const direction = input.x || input.y ? input : keyInput;
   if (!menu.isOpen() && move(state, direction, seconds)) markChanged();
-  const resizeCanvas = () => {
-    const rect = canvas.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    const height = Math.round(640 * rect.height / rect.width);
-    if (canvas.width === 640 && canvas.height === height) return;
-    canvas.width = 640;
-    canvas.height = height;
-    ctx.imageSmoothingEnabled = false;
-  };
-  new ResizeObserver(resizeCanvas).observe(canvas);
-  resizeCanvas();
   updateLabels();
   if (state.scene === "space") drawSpace();
   else drawPlanet();
