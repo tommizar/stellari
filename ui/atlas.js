@@ -14,6 +14,8 @@ export function createAtlas({ document, root }) {
   let frame = 0;
   let previousTime = 0;
   const buttons = new Map();
+  const thumbnails = [];
+  let thumbnailIndex = 0;
 
   function report(error) {
     console.error("Errore di rendering Atlante", error);
@@ -47,7 +49,7 @@ export function createAtlas({ document, root }) {
     });
     buttons.set(creature.id, button);
     list.append(button);
-    registry.draw(icon, creature.id, { view: "thumbnail" }).catch(report);
+    thumbnails.push({ icon, id: creature.id });
   }
   view.addEventListener("change", () => { frame = 0; render(); });
   animation.addEventListener("change", () => { frame = 0; render(); });
@@ -55,6 +57,13 @@ export function createAtlas({ document, root }) {
 
   return {
     tick(time) {
+      if (!root.hidden && thumbnailIndex < thumbnails.length) {
+        const end = Math.min(thumbnailIndex + 4, thumbnails.length);
+        while (thumbnailIndex < end) {
+          const { icon, id } = thumbnails[thumbnailIndex++];
+          registry.draw(icon, id, { view: "thumbnail" }).catch(report);
+        }
+      }
       if (root.hidden || time - previousTime < 220) return;
       previousTime = time;
       frame = (frame + 1) % 4;

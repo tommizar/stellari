@@ -40,7 +40,7 @@ const shipInventory = document.querySelector("#ship-inventory");
 const shipUpgrade = document.querySelector("#ship-upgrade");
 const surveyStatus = document.querySelector("#survey-status");
 const menuTabs = document.querySelector(".menu-tabs");
-const atlas = createAtlas({ document, root: atlasControls });
+let atlas = null;
 const saveKey = "stellari-prototipo-v1";
 let state = newGame();
 let storageAvailable = true;
@@ -329,7 +329,10 @@ const menu = createStartMenu({
     shipControls.hidden = index !== 2;
     document.querySelector("#menu-placeholder").hidden = true;
     if (index === 2) renderShip();
-    if (index === 1) surveyStatus.textContent = `Rilievo ${navigation.universe().name}: ${universeSurveyPercent(state)}% · include l'annullamento del buco nero.`;
+    if (index === 1) {
+      atlas ??= createAtlas({ document, root: atlasControls });
+      surveyStatus.textContent = `Rilievo ${navigation.universe().name}: ${universeSurveyPercent(state)}% · include l'annullamento del buco nero.`;
+    }
   },
   onOpen() {
     keys.clear();
@@ -700,7 +703,7 @@ let lastFrame;
 function frame(timestamp) {
   const seconds = lastFrame === undefined ? 0 : (timestamp - lastFrame) / 1000;
   lastFrame = timestamp;
-  if (menu.isOpen()) atlas.tick(timestamp);
+  if (menu.isOpen()) atlas?.tick(timestamp);
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   const gamepadButtons = gamepadInput(pads);
   if (gamepadButtons.has(9)) toggleOS();

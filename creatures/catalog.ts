@@ -23,17 +23,6 @@ const LEVELS: Readonly<Record<CreatureScale, readonly [number, number]>> = {
   micro: [1, 12], meso: [5, 20], macro: [12, 32], cosmic: [25, 50],
 };
 
-const REFLECTIONS: Readonly<Record<CreatureType, string>> = {
-  Quantum: "La coerenza è una relazione, non una proprietà isolata.",
-  Entropy: "Il disordine non cancella la forma: ne prepara un'altra.",
-  Gravity: "Ogni massa modifica la strada delle altre.",
-  "Bio-Field": "La vita è un confine che continua a negoziare.",
-  Thermal: "Il calore misura lo scambio, non il possesso.",
-  Harmonic: "Una frequenza diventa voce solo nell'incontro.",
-  Void: "Il vuoto non è assenza di relazioni, ma il loro limite.",
-  Spectral: "La luce rivela solo la parte della materia che riesce a incontrare.",
-};
-
 function statsFor(type: CreatureType, id: number): CreatureStats {
   const stats = BASE_STATS[type];
   const variation = (offset: number) => ((id * 17 + offset * 11) % 7) - 3;
@@ -82,7 +71,7 @@ export const CREATURES: readonly CreatureDef[] = HABITATS.flatMap(habitat =>
         { ...MOVE_SETS[secondary][2] },
         { ...primaryMoves[3] },
       ],
-      description: `${name} ${adaptation}; il suo campo ${type} interagisce con l'ambiente di ${habitat.biome}. ${REFLECTIONS[type]}`,
+      description: `${name} ${adaptation}; il suo campo ${type} interagisce con l'ambiente di ${habitat.biome}.`,
       discovered: false,
       captured: false,
     };

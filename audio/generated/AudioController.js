@@ -38,6 +38,10 @@ export class AudioController {
                 this.onWarning(`Traccia ${track.title} non disponibile: uso il sequencer.`, error);
             }
         }
+        if (!buffer) {
+            // Keep audio unlock on the gesture, but yield before composing the sequencer.
+            await new Promise(resolve => setTimeout(resolve, 0));
+        }
         if (revision !== this.revision)
             return;
         const next = buffer

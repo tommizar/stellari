@@ -182,3 +182,24 @@ test("controller crossfades external tracks and ignores a stale load", async () 
     globalThis.fetch = originalFetch;
   }
 });
+
+test("sequencer startup yields and a stop cancels the pending start", async () => {
+  const originalContext = globalThis.AudioContext;
+  let createdNodes = 0;
+  globalThis.AudioContext = class {
+    state = "running";
+    async resume() {}
+    createGain() { createdNodes++; throw new Error("Non deve avviarsi dopo stop"); }
+  };
+  try {
+    const controller = new AudioController();
+    await controller.enable();
+    const pending = controller.play(PLAYLIST[0]);
+    assert.equal(createdNodes, 0);
+    controller.stop();
+    await pending;
+    assert.equal(createdNodes, 0);
+  } finally {
+    globalThis.AudioContext = originalContext;
+  }
+});
