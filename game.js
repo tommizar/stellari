@@ -49,6 +49,23 @@ export function getPlanetVisual(planetId) {
   };
 }
 
+export function getUniverseVisual(universeId) {
+  const themes = {
+    primaria: { hue: 184, nebula: "#5d8fc7", accent: "#9ed8c5", anomaly: "wormhole" },
+    ambra: { hue: 38, nebula: "#c58f59", accent: "#ddb4ff", anomaly: "mirror" },
+    cristallina: { hue: 282, nebula: "#b58ad8", accent: "#73d7dc", anomaly: "crystal" },
+    noctis: { hue: 228, nebula: "#4b4f88", accent: "#c8a4ff", anomaly: "black-hole" },
+  };
+  return themes[universeId] ?? themes.primaria;
+}
+
+export function getPlanetEnvironment(planetId) {
+  let hash = 0;
+  for (const character of planetId) hash = ((hash * 17) + character.charCodeAt(0)) >>> 0;
+  const types = ["crystalline", "dunes", "forest", "volcanic", "frozen", "alien"];
+  return { type: types[hash % types.length], seed: hash };
+}
+
 export function newGame() {
   return {
     scene: "space",

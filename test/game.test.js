@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SPACE, SHIP, actionHint, canWalk, findLocation, getPlanetVisual, interact, inspectNearby, move, newGame, restoreGame, setDestination } from "../game.js";
+import { SPACE, SHIP, actionHint, canWalk, findLocation, getPlanetEnvironment, getPlanetVisual, getUniverseVisual, interact, inspectNearby, move, newGame, restoreGame, setDestination } from "../game.js";
 import { INTERACTABLE_NODES, createInteractionResolver } from "../world/generated/interactions.js";
 import { MULTIVERSE } from "../world/generated/navigationData.js";
 
@@ -36,6 +36,8 @@ test("all registered destinations can be reached and have distinct visual profil
   }
   assert.ok(destinations.length >= 24);
   assert.equal(palettes.size, destinations.length);
+  assert.equal(getUniverseVisual("noctis").anomaly, "black-hole");
+  assert.ok(new Set(destinations.map(({ planet }) => getPlanetEnvironment(planet.id).type)).size >= 4);
 });
 
 test("movement is bounded, normalized and respects obstacles", () => {

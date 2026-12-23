@@ -5,7 +5,7 @@ const stateLabel = { unexplored: "potenziale non eccitato", in_progress: "in esp
 const featureLabel = { wormhole: "Wormhole", station: "Stazione", anomaly: "Anomalia", field: "Regione di campo", poi: "Punto d'interesse", entropy: "Traccia entropica" };
 
 export class MultiverseMapOverlay {
-  constructor({ root, store }) {
+  constructor({ root, store, onTravel = () => {} }) {
     this.root = root;
     this.store = store;
     this.svg = root.querySelector("#multiverse-svg");
@@ -31,9 +31,7 @@ export class MultiverseMapOverlay {
       const system = this.path.find(item => item.kind === "system");
       const universe = this.path.find(item => item.kind === "universe");
       if (!system || !universe) return;
-      this.root.dispatchEvent(new CustomEvent("stellari-travel", {
-        detail: { universeId: universe.id, systemId: system.id, planetId: this.selected.id },
-      }));
+      onTravel({ universeId: universe.id, systemId: system.id, planetId: this.selected.id });
     });
     store.subscribe(() => this.render());
     this.render();

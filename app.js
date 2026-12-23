@@ -1,4 +1,4 @@
-import { SPACE, TILE, MAP, SHIP, actionHint, findLocation, getPlanetVisual, interact, inspectNearby, move, newGame, restoreGame, setDestination } from "./game.js";
+import { SPACE, TILE, MAP, SHIP, actionHint, findLocation, getPlanetVisual, getPlanetEnvironment, getUniverseVisual, interact, inspectNearby, move, newGame, restoreGame, setDestination } from "./game.js";
 import { createGamepadInput } from "./input/gamepad.js";
 import { createStartMenu } from "./ui/start-menu.js";
 import { createAtlas } from "./ui/atlas.js";
@@ -136,14 +136,17 @@ function markChanged() {
 
 const navigation = new NavigationStore(state.navigation);
 const minimap = new ContextMinimap({ root: document.querySelector("#context-minimap"), store: navigation });
-new MultiverseMapOverlay({ root: mapControls, store: navigation });
-mapControls.addEventListener("stellari-travel", event => {
-  if (!setDestination(state, event.detail)) return;
-  menu.close();
-  updateNavigation();
-  markChanged();
-  updateLabels();
-  audioDirector.setContext(state.scene).then(updateMusicStatus).catch(audioError);
+new MultiverseMapOverlay({
+  root: mapControls,
+  store: navigation,
+  onTravel(location) {
+    if (!setDestination(state, location)) return;
+    menu.close();
+    updateNavigation();
+    markChanged();
+    updateLabels();
+    audioDirector.setContext(state.scene).then(updateMusicStatus).catch(audioError);
+  },
 });
 navigation.subscribe(markChanged);
 
@@ -360,13 +363,50 @@ function drawShip(x, y, facing = { x: 0, y: -1 }) {
 function drawSpace() {
   const location = findLocation(state.location?.universeId, state.location?.systemId, state.location?.planetId);
   const visual = getPlanetVisual(location?.planet.id ?? "urania");
-  pixelRect(0, 0, canvas.width, canvas.height, `hsl(${visual.hue} 32% 10%)`);
+  const universeVisual = getUniverseVisual(location?.universe.id ?? "primaria");
+  pixelRect(0, 0, canvas.width, canvas.height, `hsl(${universeVisual.hue} 38% 8%)`);
   const cam = camera(state.space, SPACE.width, SPACE.height);
+  ctx.save();
+  ctx.globalAlpha = .14;
+  ctx.fillStyle = universeVisual.nebula;
+  ctx.beginPath();
+  ctx.ellipse(220 - cam.x * .18, 170 - cam.y * .18, 210, 78, -.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = universeVisual.accent;
+  ctx.beginPath();
+  ctx.ellipse(1180 - cam.x * .12, 760 - cam.y * .12, 280, 92, .42, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
   for (let i = 0; i < 260; i++) {
     const x = (i * 197 + 71) % SPACE.width - cam.x;
     const y = (i * 317 + (i % 7) * 67) % SPACE.height - cam.y;
     pixelRect(x, y, i % 9 === 0 ? 3 : 2, i % 9 === 0 ? 3 : 2, i % 4 === 0 ? visual.spaceLight : `hsl(${visual.complement} 28% 40%)`);
   }
+  for (let i = 0; i < 7; i++) {
+    const ax = ((i * 233 + visual.hue * 3) % 1500) - cam.x * .55;
+    const ay = ((i * 149 + 120) % 850) - cam.y * .55;
+    ctx.fillStyle = i % 3 === 0 ? universeVisual.accent : "#b9c6c8";
+    ctx.beginPath();
+    ctx.arc(ax, ay, 3 + i % 4, 0, Math.PI * 2);
+    ctx.fill();
+    if (i % 2 === 0) {
+      ctx.strokeStyle = `${universeVisual.accent}88`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(ax, ay, 12 + i * 4, 5 + i * 2, i * .7, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+  ctx.save();
+  ctx.translate(250 - cam.x * .3, 760 - cam.y * .3);
+  ctx.rotate(.3);
+  ctx.strokeStyle = universeVisual.accent;
+  ctx.lineWidth = 3;
+  ctx.globalAlpha = .55;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 74, 23, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
   const x = SPACE.planet.x - cam.x;
   const y = SPACE.planet.y - cam.y;
   ctx.fillStyle = visual.space;
@@ -397,6 +437,7 @@ function drawSpace() {
 function drawPlanet() {
   const location = findLocation(state.location?.universeId, state.location?.systemId, state.location?.planetId);
   const visual = getPlanetVisual(location?.planet.id ?? "urania");
+  const environment = getPlanetEnvironment(location?.planet.id ?? "urania");
   pixelRect(0, 0, canvas.width, canvas.height, visual.surface);
   const cam = camera(state.player, MAP[0].length * TILE, MAP.length * TILE);
   MAP.forEach((row, rowIndex) => {
@@ -418,6 +459,43 @@ function drawPlanet() {
       }
     });
   });
+  const terrainCamX = cam.x;
+  const terrainCamY = cam.y;
+  for (let i = 0; i < 18; i++) {
+    const worldX = (environment.seed * (i + 3) * 37) % (MAP[0].length * TILE);
+    const worldY = (environment.seed * (i + 7) * 29) % (MAP.length * TILE);
+    const x = worldX - terrainCamX;
+    const y = worldY - terrainCamY;
+    if (x < -30 || x > canvas.width + 30 || y < -30 || y > canvas.height + 30) continue;
+    if (environment.type === "crystalline") {
+      ctx.fillStyle = visual.accent;
+      ctx.beginPath();
+      ctx.moveTo(x, y + 18); ctx.lineTo(x + 7, y - 12); ctx.lineTo(x + 14, y + 18); ctx.closePath(); ctx.fill();
+    } else if (environment.type === "dunes") {
+      ctx.strokeStyle = visual.accent;
+      ctx.beginPath();
+      ctx.moveTo(x - 14, y + 8); ctx.quadraticCurveTo(x, y - 8, x + 16, y + 7); ctx.stroke();
+    } else if (environment.type === "forest") {
+      pixelRect(x - 8, y - 4, 16, 24, "#584a3d");
+      ctx.fillStyle = visual.accent;
+      ctx.beginPath();
+      ctx.arc(x, y - 8, 13, 0, Math.PI * 2); ctx.fill();
+    } else if (environment.type === "volcanic") {
+      ctx.fillStyle = "#49353c";
+      ctx.fillRect(x - 10, y - 18, 20, 36);
+      ctx.fillStyle = visual.accent;
+      ctx.fillRect(x - 3, y - 22, 6, 8);
+    } else if (environment.type === "frozen") {
+      ctx.strokeStyle = visual.accent;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x - 9, y - 9, 18, 18);
+    } else {
+      ctx.fillStyle = visual.accent;
+      ctx.beginPath();
+      ctx.ellipse(x, y, 13, 7, i * .6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
   pixelRect(SHIP.x - cam.x - 26, SHIP.y - cam.y - 20, 52, 40, "#9aa58d");
   pixelRect(SHIP.x - cam.x - 22, SHIP.y - cam.y - 16, 44, 32, "#c7c6a5");
   drawShip(SHIP.x - cam.x, SHIP.y - cam.y);

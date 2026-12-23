@@ -49,8 +49,18 @@ export interface Multiverse {
 
 export type MapNode = Multiverse | Universe | StarSystem | Planet;
 
-const planet = (id: string, name: string, biome: string, x: number, y: number, features: readonly MapFeature[] = []): Planet =>
-  ({ kind: "planet", id, name, biome, position: { x, y }, features });
+const planet = (id: string, name: string, biome: string, x: number, y: number, features?: readonly MapFeature[]): Planet => ({
+  kind: "planet",
+  id,
+  name,
+  biome,
+  position: { x, y },
+  features: features ?? [
+    { id: `${id}-anomaly`, name: `Anomalia ${name}`, kind: "anomaly", position: { x: 0.24, y: 0.72 } },
+    { id: `${id}-site`, name: `Avamposto ${name}`, kind: "station", position: { x: 0.74, y: 0.28 } },
+    { id: `${id}-rift`, name: `Frattura ${name}`, kind: "wormhole", status: "unstable", position: { x: 0.78, y: 0.74 } },
+  ],
+});
 
 export const MULTIVERSE: Multiverse = {
   kind: "multiverse",
