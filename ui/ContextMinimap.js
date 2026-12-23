@@ -9,12 +9,8 @@ export class ContextMinimap {
     this.svg = root.querySelector("#minimap-svg");
     this.title = root.querySelector("#minimap-title");
     this.route = root.querySelector("#minimap-route");
-    this.toggle = root.querySelector("#minimap-toggle");
     this.lastDraw = 0;
-    this.toggle.addEventListener("click", () => {
-      const modes = ["full", "compact", "hidden"];
-      store.setMinimap(modes[(modes.indexOf(store.data.minimap) + 1) % modes.length]);
-    });
+    this.lastPosition = "";
     store.subscribe(() => this.render());
     this.render();
   }
@@ -22,18 +18,19 @@ export class ContextMinimap {
   tick(time) {
     if (time - this.lastDraw < 160) return;
     this.lastDraw = time;
-    if (this.store.data.minimap !== "hidden") this.render();
+    const position = this.store.getContext().position;
+    const key = `${Math.round(position.x * 220)},${Math.round(position.y * 124)}`;
+    if (this.store.data.minimap !== "hidden" && key !== this.lastPosition) this.render();
   }
 
   render() {
     const { store, root, svg } = this;
     const mode = store.data.minimap;
     root.dataset.mode = mode;
-    this.toggle.textContent = mode === "full" ? "Riduci" : mode === "compact" ? "Nascondi" : "Mostra";
-    this.toggle.setAttribute("aria-label", mode === "hidden" ? "Mostra minimappa" : mode === "compact" ? "Nascondi minimappa" : "Riduci minimappa");
     svg.toggleAttribute("hidden", mode === "hidden");
     this.route.hidden = mode === "hidden";
     const context = store.getContext();
+    this.lastPosition = `${Math.round(context.position.x * 220)},${Math.round(context.position.y * 124)}`;
     const location = context.scale === "universe" ? store.universe() : context.scale === "system" ? store.system() : store.planet();
     this.title.textContent = `${location.name} · ${explorationPercent(location, store.data)}%`;
     const waypoint = store.data.waypoint && store.index.get(store.data.waypoint);

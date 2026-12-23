@@ -9,7 +9,7 @@ test("Urania is reachable and entering and leaving it preserves the journey", ()
   const state = newGame();
   assert.equal(interact(state), false);
   state.space.x = SPACE.planet.x - SPACE.planet.radius - 20;
-  assert.match(actionHint(state), /atterrare/);
+  assert.match(actionHint(state), /B: atterra/);
   assert.equal(interact(state), true);
   assert.equal(state.scene, "planet");
   assert.equal(canWalk(state.player.x, state.player.y), true);
@@ -18,7 +18,7 @@ test("Urania is reachable and entering and leaving it preserves the journey", ()
   state.player = { ...SHIP };
   assert.equal(interact(state), true);
   assert.equal(state.scene, "space");
-  assert.match(actionHint(state), /atterrare/);
+  assert.match(actionHint(state), /B: atterra/);
 });
 
 test("all registered destinations can be reached and have distinct visual profiles", () => {

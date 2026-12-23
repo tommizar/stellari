@@ -13,8 +13,6 @@
       <div><span class="brand">STELLARI</span><span class="prototype">PROTOTIPO</span></div>
       <div id="location" class="location">Spazio</div>
     </header>
-    <button id="music-unlock" class="music-unlock" type="button" hidden>Tocca per avviare la musica</button>
-
     <section class="view" aria-label="Mondo di gioco">
       <canvas id="game" width="640" height="360" aria-label="Spazio e pianeta Urania"></canvas>
       <div class="view-label" id="view-label">SETTORE URANIA</div>
@@ -27,7 +25,6 @@
       <aside id="context-minimap" class="context-minimap" aria-label="Minimappa contestuale">
         <div class="minimap-header">
           <strong id="minimap-title"></strong>
-          <button id="minimap-toggle" type="button">Riduci</button>
         </div>
         <svg id="minimap-svg" class="minimap-svg" viewBox="0 0 220 124" role="img" aria-labelledby="minimap-title"></svg>
         <p id="minimap-route"></p>
@@ -49,11 +46,7 @@
           <button id="select" type="button">SELECT</button>
           <button id="start" type="button">START</button>
         </div>
-        <div class="system-controls">
-          <button id="scan" type="button">SCANNER</button>
-          <button id="pulse" type="button">IMPULSO</button>
-        </div>
-        <span>FRECCE / WASD · INVIO = A<br>F = SCANNER · X = IMPULSO</span>
+        <span>FRECCE / WASD · INVIO = A<br>B = INDIETRO / TRANSITO</span>
       </div>
       <div class="action-area">
         <button id="back" class="back-button" type="button" aria-label="Indietro">B</button>
@@ -148,6 +141,12 @@
           <p id="music-status" role="status" aria-live="polite">Avvio della musica...</p>
         </div>
         <div id="interaction-controls" class="music-controls" hidden>
+          <label for="minimap-mode">Minimappa</label>
+          <select id="minimap-mode">
+            <option value="full">Completa</option>
+            <option value="compact">Ridotta</option>
+            <option value="hidden">Nascosta</option>
+          </select>
           <label for="interaction-tone">Tono delle interazioni</label>
           <select id="interaction-tone">
             <option value="full-spectrum">Full Spectrum</option>
@@ -155,7 +154,7 @@
           </select>
         </div>
       </section>
-      <p class="menu-help">Frecce: sezioni · Esc / P / Start: chiudi</p>
+      <p class="menu-help">Joystick: naviga · A: conferma · B: indietro</p>
     </div>
   </div>
   <script type="module" src="app.js"></script>

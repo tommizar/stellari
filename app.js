@@ -1,8 +1,7 @@
-import { SPACE, TILE, MAP, SHIP, actionHint, findLocation, getPlanetVisual, getPlanetEnvironment, getUniverseVisual, interact, move, newGame, restoreGame } from "./game.js";
+import { SPACE, TILE, MAP, SHIP, actionHint, findLocation, getPlanetVisual, getPlanetEnvironment, getUniverseVisual, inspectNearby, interact, move, newGame, restoreGame } from "./game.js";
 import { createGamepadInput, gamepadDirection } from "./input/gamepad.js";
 import { SHIP_MODULES, asteroidsForUniverse, fireAtAsteroid, installModule, shipStats, upgradeAntigravity } from "./world/space.js";
-import { applyGravity, counterGravity, scanSpace, universeObjects, universeSurveyPercent } from "./world/universe.js";
-import { spaceReading } from "./world/scanner.js";
+import { applyGravity, counterGravity, universeObjects, universeSurveyPercent } from "./world/universe.js";
 import { createDialogue } from "./ui/dialogue.js";
 import { createStartMenu } from "./ui/start-menu.js";
 import { createAtlas } from "./ui/atlas.js";
@@ -28,7 +27,6 @@ const musicControls = document.querySelector("#music-controls");
 const musicTrack = document.querySelector("#music-track");
 const musicToggle = document.querySelector("#music-toggle");
 const musicStatus = document.querySelector("#music-status");
-const musicUnlock = document.querySelector("#music-unlock");
 const interactionControls = document.querySelector("#interaction-controls");
 const interactionTone = document.querySelector("#interaction-tone");
 const atlasControls = document.querySelector("#atlas-controls");
@@ -50,6 +48,7 @@ let musicError = null;
 let audioWarning = "";
 let asteroidFlash = null;
 let shotFlash = 0;
+let visualDirty = true;
 let mapOnly = false;
 const materialNames = {
   field_shards: "Frammenti di campo",
@@ -70,13 +69,10 @@ function audioError(error) {
 
 function updateMusicStatus() {
   musicToggle.textContent = musicState === "disabled" || musicState === "error" ? "Attiva musica" : "Disattiva musica";
-  musicUnlock.hidden = musicState !== "waiting" && musicState !== "error";
   if (musicState === "waiting") {
     musicStatus.textContent = "Avvio della musica: se il browser la blocca, tocca lo schermo o premi un tasto.";
-    musicUnlock.textContent = "Tocca per avviare la musica";
   } else if (musicState === "error") {
     musicStatus.textContent = `Errore audio: ${musicError instanceof Error ? musicError.message : String(musicError)}`;
-    musicUnlock.textContent = "Riprova ad avviare la musica";
   } else {
     musicStatus.textContent = musicState === "playing"
       ? `In riproduzione: ${trackForMood(audioDirector.mood).title}${audioWarning ? ` — ${audioWarning}` : ""}`
@@ -122,12 +118,8 @@ musicToggle.addEventListener("click", () => {
     autoMusic.disable();
   }
 });
-musicUnlock.addEventListener("click", () => {
-  audioWarning = "";
-  autoMusic.enable();
-});
 function unlockMusic(event) {
-  if (!event.isTrusted || (event.target instanceof Element && event.target.closest("#music-toggle, #music-unlock"))) return;
+  if (!event.isTrusted || (event.target instanceof Element && event.target.closest("#music-toggle"))) return;
   autoMusic.retryOnGesture();
 }
 document.addEventListener("pointerdown", unlockMusic, true);
@@ -146,6 +138,7 @@ function save() {
 }
 
 function markChanged() {
+  visualDirty = true;
   if (!storageAvailable) return;
   if (!dirty) {
     dirty = true;
@@ -155,6 +148,9 @@ function markChanged() {
 }
 
 const navigation = new NavigationStore(state.navigation);
+const minimapMode = document.querySelector("#minimap-mode");
+minimapMode.value = navigation.data.minimap;
+minimapMode.addEventListener("change", () => navigation.setMinimap(minimapMode.value));
 const minimap = new ContextMinimap({ root: document.querySelector("#context-minimap"), store: navigation });
 new MultiverseMapOverlay({ root: mapControls, store: navigation });
 navigation.subscribe(markChanged);
@@ -183,6 +179,7 @@ updateNavigation();
 const input = { x: 0, y: 0 };
 const keys = new Set();
 let pointerId = null;
+let menuDirection = "";
 
 function updateStick(event) {
   const rect = joystick.getBoundingClientRect();
@@ -196,17 +193,19 @@ function updateStick(event) {
   input.x = x / max;
   input.y = y / max;
   stick.style.transform = `translate(${x}px, ${y}px)`;
+  if (menu.isOpen()) updateMenuDirection(input);
 }
 
 function releaseStick() {
   pointerId = null;
   input.x = 0;
   input.y = 0;
+  menuDirection = "";
   stick.style.transform = "";
 }
 
 joystick.addEventListener("pointerdown", event => {
-  if (pointerId !== null || menu.isOpen()) return;
+  if (pointerId !== null) return;
   pointerId = event.pointerId;
   joystick.setPointerCapture(pointerId);
   updateStick(event);
@@ -225,37 +224,33 @@ joystick.addEventListener("lostpointercapture", event => {
 });
 
 function doAction() {
-  if (menu.isOpen()) return;
-  if (dialogue.advance()) return;
-  if (interact(state, interactionTone.value)) {
-    if (state.lastInteraction) {
-      const reading = state.lastInteraction;
-      dialogue.open(reading.nodeId?.includes("sign") ? "CARTELLO" : "LOG", [reading.line, reading.technicalNote]);
-    }
-    updateNavigation();
-    markChanged();
-    updateLabels();
-    audioDirector.setContext(state.scene).then(updateMusicStatus).catch(audioError);
+  if (menu.isOpen()) {
+    activateMenuItem();
+    return;
   }
+  if (dialogue.advance()) return;
+  if (state.scene === "space") doPulse();
+  else doScan();
 }
 actionButton.addEventListener("click", doAction);
 
 function doScan() {
-  if (menu.isOpen() || dialogue.isOpen() || state.scene !== "space") return;
-  const object = scanSpace(state);
-  if (!object) {
-    dialogue.open("SCAN", ["Nessun oggetto nel raggio dello scanner."]);
-    return;
+  if (menu.isOpen() || dialogue.isOpen() || state.scene !== "planet") return;
+  const location = findLocation(state.location.universeId, state.location.systemId, state.location.planetId);
+  navigation.markPlanet(location.planet.id, "scanned");
+  if (inspectNearby(state, interactionTone.value)) {
+    const reading = state.lastInteraction;
+    dialogue.open(reading.nodeId?.includes("sign") ? "CARTELLO" : "SCAN", [reading.line, reading.technicalNote]);
+  } else {
+    dialogue.open("SCAN", [`${location.planet.name}: ${location.planet.biome}. Nessun oggetto nelle vicinanze.`]);
   }
-  if (object.kind === "planet") navigation.markPlanet(object.id, "scanned");
-  const reading = spaceReading(object, interactionTone.value);
-  dialogue.open(reading.tag, reading.pages);
   markChanged();
 }
 
 function doPulse() {
   if (menu.isOpen() || dialogue.isOpen() || state.scene !== "space") return;
   shotFlash = performance.now() + 180;
+  visualDirty = true;
   const result = counterGravity(state);
   if (result) {
     dialogue.open("LOG", [result.destroyed
@@ -278,9 +273,6 @@ function doPulse() {
     markChanged();
   }
 }
-document.querySelector("#scan").addEventListener("click", doScan);
-document.querySelector("#pulse").addEventListener("click", doPulse);
-
 function renderShip() {
   const stats = shipStats(state.progression);
   shipTelemetry.textContent = Object.entries(stats).map(([name, value]) => `${name}: ${value}`).join(" · ");
@@ -341,6 +333,50 @@ const menu = createStartMenu({
   },
 });
 
+function activateMenuItem() {
+  const active = document.activeElement;
+  if (!active || !document.querySelector("#start-menu").contains(active)) return;
+  if (active.hasAttribute("data-map-navigation")) {
+    active.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  } else if (active.tagName !== "SELECT") {
+    active.click();
+  }
+}
+
+function updateMenuDirection(direction) {
+  const x = direction.x, y = direction.y;
+  const next = Math.max(Math.abs(x), Math.abs(y)) < 0.5 ? ""
+    : Math.abs(x) > Math.abs(y) ? (x > 0 ? "ArrowRight" : "ArrowLeft")
+      : (y > 0 ? "ArrowDown" : "ArrowUp");
+  if (next === menuDirection) return;
+  menuDirection = next;
+  if (!next) return;
+  const active = document.activeElement;
+  if (active?.hasAttribute("data-map-navigation") && (next === "ArrowLeft" || next === "ArrowRight")) {
+    active.dispatchEvent(new KeyboardEvent("keydown", { key: next, bubbles: true }));
+    return;
+  }
+  if (active?.getAttribute("role") === "tab" && (next === "ArrowLeft" || next === "ArrowRight")) {
+    menu.navigate(next === "ArrowLeft" ? -1 : 1);
+    return;
+  }
+  if (active?.tagName === "SELECT" && (next === "ArrowLeft" || next === "ArrowRight")) {
+    const index = Math.max(0, Math.min(active.options.length - 1, active.selectedIndex + (next === "ArrowLeft" ? -1 : 1)));
+    if (index !== active.selectedIndex) {
+      active.selectedIndex = index;
+      active.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    return;
+  }
+  const root = document.querySelector("#start-menu");
+  const items = [...root.querySelectorAll("button, select, [data-map-navigation]")]
+    .filter(item => !item.disabled && item.tabIndex >= 0 && !item.closest("[hidden]"));
+  if (!items.length) return;
+  const step = next === "ArrowLeft" || next === "ArrowUp" ? -1 : 1;
+  const index = items.indexOf(active);
+  items[(index < 0 ? 0 : (index + step + items.length) % items.length)].focus();
+}
+
 function toggleOS() {
   if (menu.isOpen() && !mapOnly) {
     menu.close();
@@ -370,15 +406,30 @@ function goBack() {
   if (dialogue.isOpen()) dialogue.close();
   else if (menu.isOpen()) {
     const back = document.querySelector("#map-back");
-    if (!mapControls.hidden && !back.disabled) back.click();
+    if (!mapControls.hidden && !back.disabled) {
+      back.click();
+      mapControls.querySelector("[data-map-id]")?.focus();
+    }
     else {
       menu.close();
       mapOnly = false;
       menuTabs.hidden = false;
     }
+  } else if (state.scene === "space" || Math.hypot(state.player.x - SHIP.x, state.player.y - SHIP.y) <= 55) {
+    if (!interact(state, interactionTone.value)) return;
+    if (state.lastInteraction) {
+      dialogue.open("LOG", [state.lastInteraction.line, state.lastInteraction.technicalNote]);
+    }
+    updateNavigation();
+    markChanged();
+    updateLabels();
+    audioDirector.setContext(state.scene).then(updateMusicStatus).catch(audioError);
   }
 }
 
+document.querySelectorAll(".controls button").forEach(button => button.addEventListener("pointerdown", event => {
+  if (menu.isOpen()) event.preventDefault();
+}));
 document.querySelector("#start").addEventListener("click", toggleOS);
 document.querySelector("#select").addEventListener("click", toggleMap);
 document.querySelector("#back").addEventListener("click", goBack);
@@ -413,12 +464,6 @@ window.addEventListener("keydown", event => {
     if (!event.repeat) toggleMap();
   } else if (menu.isOpen()) {
     menu.handleKey(event, { allowTabNavigation: !mapOnly });
-  } else if (key === "f") {
-    event.preventDefault();
-    if (!event.repeat) doScan();
-  } else if (key === "x") {
-    event.preventDefault();
-    if (!event.repeat) doPulse();
   } else if (movementKeys.has(key)) {
     event.preventDefault();
     keys.add(key);
@@ -490,6 +535,8 @@ function drawSpace() {
     .map(item => Math.hypot(item.x - state.space.x, item.y - state.space.y)));
   const zoom = Math.max(.85, Math.min(1.12, 1.12 - Math.max(0, closestPlanet - 100) / 1100));
   const cam = camera(state.space, SPACE.width, SPACE.height, zoom);
+  const viewWidth = canvas.width / zoom, viewHeight = canvas.height / zoom;
+  const visible = (x, y, margin) => x >= -margin && x <= viewWidth + margin && y >= -margin && y <= viewHeight + margin;
   ctx.save();
   ctx.scale(zoom, zoom);
   ctx.save();
@@ -506,11 +553,13 @@ function drawSpace() {
   for (let i = 0; i < 260; i++) {
     const x = (i * 197 + 71) % SPACE.width - cam.x;
     const y = (i * 317 + (i % 7) * 67) % SPACE.height - cam.y;
+    if (!visible(x, y, 3)) continue;
     pixelRect(x, y, i % 9 === 0 ? 3 : 2, i % 9 === 0 ? 3 : 2, i % 4 === 0 ? visual.spaceLight : `hsl(${visual.complement} 28% 40%)`);
   }
   for (const asteroid of asteroidsForUniverse(state.location.universeId)) {
     if ((state.progression.asteroidDamage[asteroid.damageId] ?? 0) >= 2) continue;
     const x = asteroid.x - cam.x, y = asteroid.y - cam.y;
+    if (!visible(x, y, asteroid.radius + 3)) continue;
     ctx.fillStyle = asteroidFlash?.id === asteroid.id && performance.now() < asteroidFlash.until ? "#fff3c0" : "#786d80";
     ctx.beginPath();
     for (let i = 0; i < 8; i++) {
@@ -551,6 +600,7 @@ function drawSpace() {
   ctx.restore();
   for (const object of objects) {
     const x = object.x - cam.x, y = object.y - cam.y;
+    if (!visible(x, y, 180)) continue;
     if (object.kind === "planet") {
       const palette = getPlanetVisual(object.id);
       ctx.fillStyle = palette.space;
@@ -694,12 +744,14 @@ function resizeCanvas() {
   canvas.width = 640;
   canvas.height = height;
   ctx.imageSmoothingEnabled = false;
+  visualDirty = true;
 }
 
 new ResizeObserver(resizeCanvas).observe(canvas);
 resizeCanvas();
 
 let lastFrame;
+let wasFlashing = false;
 function frame(timestamp) {
   const seconds = lastFrame === undefined ? 0 : (timestamp - lastFrame) / 1000;
   lastFrame = timestamp;
@@ -710,37 +762,33 @@ function frame(timestamp) {
   else if (gamepadButtons.has(8)) toggleMap();
   else if (menu.isOpen()) {
     if (gamepadButtons.has(1)) goBack();
-    else if (gamepadButtons.has(0)) document.activeElement?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
-    else if ((mapOnly || document.activeElement?.hasAttribute("data-map-navigation")) &&
-      [12, 13, 14, 15].some(index => gamepadButtons.has(index))) {
-      const active = document.activeElement;
-      if (!active?.hasAttribute("data-map-navigation")) mapControls.querySelector("[data-map-id]")?.focus();
-      else {
-        const key = gamepadButtons.has(12) ? "ArrowUp" : gamepadButtons.has(13) ? "ArrowDown" : gamepadButtons.has(14) ? "ArrowLeft" : "ArrowRight";
-        active.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
-      }
-    } else if (gamepadButtons.has(12) || gamepadButtons.has(14)) menu.navigate(-1);
-    else if (gamepadButtons.has(13) || gamepadButtons.has(15)) menu.navigate(1);
+    else if (gamepadButtons.has(0)) activateMenuItem();
   } else if (gamepadButtons.has(0)) doAction();
   else if (gamepadButtons.has(1)) goBack();
-  else if (gamepadButtons.has(2)) doPulse();
-  else if (gamepadButtons.has(3)) doScan();
   const keyInput = {
     x: Number(keys.has("arrowright") || keys.has("d")) - Number(keys.has("arrowleft") || keys.has("a")),
     y: Number(keys.has("arrowdown") || keys.has("s")) - Number(keys.has("arrowup") || keys.has("w")),
   };
   const padInput = gamepadDirection(pads);
+  if (menu.isOpen() && pointerId === null) updateMenuDirection(padInput);
   const direction = input.x || input.y ? input : keyInput.x || keyInput.y ? keyInput : padInput;
+  let changedPosition = false;
   if (!menu.isOpen() && !dialogue.isOpen()) {
     const moved = move(state, direction, seconds);
     const pulled = applyGravity(state, seconds);
-    if (moved || pulled) markChanged();
+    changedPosition = moved || pulled;
+    if (changedPosition) markChanged();
   }
-  updateNavigation();
+  if (changedPosition) updateNavigation();
   minimap.tick(timestamp);
-  updateLabels();
-  if (state.scene === "space") drawSpace();
-  else drawPlanet();
+  const flashing = timestamp < shotFlash || timestamp < (asteroidFlash?.until ?? 0);
+  if (visualDirty || flashing || wasFlashing) {
+    updateLabels();
+    if (state.scene === "space") drawSpace();
+    else drawPlanet();
+    visualDirty = false;
+  }
+  wasFlashing = flashing;
   requestAnimationFrame(frame);
 }
 

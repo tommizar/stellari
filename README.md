@@ -16,9 +16,9 @@ python3 -m http.server 8000
 
 Poi apri <http://localhost:8000>. Il progetto non richiede dipendenze da installare. Per provarlo su un telefono serve pubblicarlo su un servizio di hosting oppure rendere il server raggiungibile sulla rete locale.
 
-Usa il joystick touch, il gamepad o i tasti freccia/WASD per muoverti. Avvicinati a un pianeta e premi **A**, **Invio** o **Spazio** per atterrare; sulla superficie esamina gli oggetti vicini con **A**, oppure torna alla navicella e premi **A** per ripartire. Nello spazio orienta la navicella verso un asteroide e usa **Impulso** due volte per raccogliere materiali. Con **Scanner** analizzi l'oggetto spaziale più vicino; **A** fa avanzare il dialogo e **B** lo chiude.
+Usa il joystick touch, il gamepad o i tasti freccia/WASD per muoverti. Nello spazio **A** spara nella direzione della navicella; servono due colpi per raccogliere un asteroide. Sui pianeti **A** attiva lo scanner e legge gli oggetti vicini. **A** fa avanzare i dialoghi e **B** li chiude. Avvicinati a un pianeta e premi **B** per atterrare; torna alla navicella e premi **B** per ripartire.
 
-I varchi attivi collegano gli universi senza costi: avvicinati e premi **A**. I buchi neri attirano la navicella; installa l'**Iniettore di Antigravità** in **Modifiche Navicella** e usa Impulso nelle vicinanze per annullarne la curvatura. Il collasso fornisce nuclei entropici; l'iniettore può essere potenziato al livello 2.
+I varchi attivi collegano gli universi senza costi: avvicinati e premi **B**. I buchi neri attirano la navicella; installa l'**Iniettore di Antigravità** in **Modifiche Navicella** e spara con **A** nelle vicinanze per annullarne la curvatura. Il collasso fornisce nuclei entropici; l'iniettore può essere potenziato al livello 2.
 
 ### Start e Select
 
@@ -26,16 +26,16 @@ I varchi attivi collegano gli universi senza costi: avvicinati e premi **A**. I 
 | --- | --- | --- | --- |
 | Start: apre/chiude il menu e sospende movimento e azioni | P | Start (pulsante 9) | START; Chiudi nel menu |
 | Select: apre/chiude la mappa generale | Q | Select/Back (pulsante 8) | SELECT |
-| B: chiude dialoghi, risale nella mappa o chiude il menu | B, Esc o Backspace | B (pulsante 1) | B / Chiudi |
-| Movimento e azione | Frecce/WASD; Invio/Spazio | Stick/D-pad; A (pulsante 0) | Joystick; A |
-| Scanner / Impulso | F / X | Y (pulsante 3) / X (pulsante 2) | SCANNER / IMPULSO |
-| Sezioni del menu | Frecce | D-pad | Tocca la sezione |
+| B: chiude, torna indietro o entra/esce vicino a un pianeta o varco | B, Esc o Backspace | B (pulsante 1) | B |
+| Movimento | Frecce/WASD | Stick/D-pad | Joystick |
+| A: sparo nello spazio, scanner sul pianeta, conferma nei menu | Invio/Spazio | A (pulsante 0) | A |
+| Menu | Frecce e Tab | Stick/D-pad | Joystick |
 
 In Opzioni, **Full Spectrum** (predefinito) include le letture adulte/sconce; **Sci-Fi/Filosofico** le filtra. La preferenza è salvata nel browser. I pulsanti gamepad usano la mappatura standard del browser.
 
 ### Mappa e minimappa
 
-La minimappa nell'HUD segue la posizione nello spazio e sulla superficie; il pulsante alterna le viste completa, ridotta e nascosta. **Select** o **Start → Mappa Multiverso** apre la mappa vettoriale: seleziona un universo o pianeta per consultarne i dettagli e impostare un waypoint cartografico. Con la tastiera usa Tab, frecce e Invio; il pulsante Indietro risale di livello. La mappa e la minimappa condividono progressi e rotta, salvati localmente nel browser.
+La minimappa nell'HUD segue la posizione nello spazio e sulla superficie; in **Start → Opzioni** puoi scegliere fra vista completa, ridotta e nascosta. **Select** o **Start → Mappa Multiverso** apre la mappa vettoriale: seleziona un universo o pianeta per consultarne i dettagli e impostare un waypoint cartografico. Nel menu usa il joystick per navigare, A per confermare e B per tornare indietro; sui selettori usa sinistra/destra per cambiare valore. La mappa e la minimappa condividono progressi e rotta, salvati localmente nel browser.
 
 La scansione e l'atterraggio aggiornano i progressi planetari; l'Atlante riporta anche il rilievo degli oggetti spaziali e il collasso del buco nero. La mappa non teletrasporta: pilota la navicella fino alla destinazione o attraversa un varco. Le stazioni offrono per ora solo un contatto radio.
 

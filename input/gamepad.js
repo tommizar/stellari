@@ -5,7 +5,7 @@ export function createGamepadInput() {
     const pressed = new Set();
     for (const pad of gamepads) {
       if (!pad || pad.mapping !== "standard") continue;
-      for (const index of [0, 1, 2, 3, 8, 9, 12, 13, 14, 15]) {
+      for (const index of [0, 1, 8, 9, 12, 13, 14, 15]) {
         if (pad.buttons[index]?.pressed) pressed.add(index);
       }
     }

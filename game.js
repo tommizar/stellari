@@ -135,14 +135,14 @@ export function actionHint(state) {
   const planetName = location?.planet.name ?? "Urania";
   if (state.scene === "space") {
     const object = nearestSpaceObject(state, 45);
-    if (object?.kind === "planet") return `Premi A per atterrare su ${object.name}`;
-    if (object?.kind === "wormhole") return `Premi A per attraversare ${object.name} · attivo`;
-    if (object?.kind === "station") return `Premi A per contattare ${object.name}`;
-    return "Naviga: Scanner per analizzare · Impulso per estrarre";
+    if (object?.kind === "planet") return `A: spara · B: atterra su ${object.name}`;
+    if (object?.kind === "wormhole") return `A: spara · B: attraversa ${object.name}`;
+    if (object?.kind === "station") return `A: spara · B: contatta ${object.name}`;
+    return "A: spara · Select: mappa · Start: menu";
   }
-  if (distance(state.player, SHIP) <= 55) return "Premi A vicino alla navicella per ripartire";
-  if (findNearbyInteractable(planetName, state.player)) return "Premi A per esaminare ciò che ti circonda";
-  return `Esplora ${planetName}, poi torna alla navicella`;
+  if (distance(state.player, SHIP) <= 55) return "A: scanner · B: riparti";
+  if (findNearbyInteractable(planetName, state.player)) return "A: scannerizza ciò che ti circonda";
+  return `A: scanner · esplora ${planetName}`;
 }
 
 export function inspectNearby(state, preference = "full-spectrum") {

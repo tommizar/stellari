@@ -76,3 +76,11 @@ test("standard gamepad buttons trigger only on a new press", () => {
   assert.deepEqual([...read([pad])], [8]);
   assert.deepEqual([...read([{ ...pad, mapping: "" }])], []);
 });
+
+test("extra gamepad face buttons do not trigger commands", () => {
+  const read = createGamepadInput();
+  const pad = { mapping: "standard", buttons: Array.from({ length: 16 }, () => ({ pressed: false })) };
+  pad.buttons[2].pressed = true;
+  pad.buttons[3].pressed = true;
+  assert.deepEqual([...read([pad])], []);
+});
