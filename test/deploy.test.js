@@ -24,6 +24,8 @@ test("the published site contains the complete module graph", () => {
     checkModule(resolve(site, script[1]));
     assert.ok(visited.has(join(site, "audio/generated/playlist.js")));
     assert.ok(visited.has(join(site, "world/generated/interactions.js")));
+    assert.ok(readFileSync(join(site, "creatures/generated/variants.js"), "utf8").includes("Oculite del Faro"));
+    assert.ok(readFileSync(join(site, "creatures/generated/spawnPool.js"), "utf8").includes("selectEncounter"));
   } finally {
     rmSync(site, { recursive: true, force: true });
   }
