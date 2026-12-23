@@ -115,6 +115,8 @@ test("disabling while audio activation is pending prevents playback", async () =
 });
 
 test("each composition lasts 180 seconds and develops across sections and variations", () => {
+  assert.equal(PLAYLIST.length, 10);
+  assert.ok(PLAYLIST.some(track => track.id === "psy_trance"));
   for (const track of PLAYLIST) {
     const duration = track.bars * 4 * 60 / track.bpm;
     assert.equal(duration, 180);

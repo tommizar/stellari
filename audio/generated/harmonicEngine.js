@@ -44,7 +44,7 @@ export function composeTrack(track, variation = 0) {
         push(0, sectionIndex === 3 ? 2.8 : 1.65, scaleNote(tonic, scale, degree) - 12, 0.16, "bass");
         if (sectionIndex !== 3)
             push(2, 1.4, scaleNote(tonic, scale, degree + 4) - 12, 0.11, "bass");
-        const count = sectionIndex === 3 ? 2 : track.mood === "fast" || sectionIndex === 2 ? 8 : 4;
+        const count = sectionIndex === 3 ? 2 : track.mood === "fast" || track.mood === "psy_trance" || sectionIndex === 2 ? 8 : 4;
         const motif = motifs[(Math.floor(localBar / 2) + sectionIndex + variation) % motifs.length];
         for (let i = 0; i < count; i++) {
             if ((localBar + i + sectionIndex) % 7 === 0)

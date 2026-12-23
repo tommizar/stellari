@@ -16,23 +16,25 @@ python3 -m http.server 8000
 
 Poi apri <http://localhost:8000>. Il progetto non richiede dipendenze da installare. Per provarlo su un telefono serve pubblicarlo su un servizio di hosting oppure rendere il server raggiungibile sulla rete locale.
 
-Usa il joystick touch o i tasti freccia/WASD per muoverti. Avvicinati a Urania e premi **A** o **Invio** per atterrare; sulla superficie, esamina gli oggetti vicini con **A** o **Select**, oppure torna alla navicella e premi **A** per ripartire.
+Usa il joystick touch, il gamepad o i tasti freccia/WASD per muoverti. Avvicinati al pianeta e premi **A**, **Invio** o **Spazio** per atterrare; sulla superficie esamina gli oggetti vicini con **A**, oppure torna alla navicella e premi **A** per ripartire. Nello spazio, orienta la navicella verso un asteroide e premi **A** due volte per raccogliere materiali. Nella sezione **Modifiche Navicella** i materiali permettono di installare moduli con effetti sulla telemetria.
 
 ### Start e Select
 
 | Comando | Tastiera | Gamepad standard | Touch / UI |
 | --- | --- | --- | --- |
 | Start: apre/chiude il menu e sospende movimento e azioni | P o Esc | Start (pulsante 9); B chiude | START; Chiudi nel menu |
-| Select: mostra/nasconde la scheda rapida dell'area corrente | Q | Select/Back (pulsante 8) | SELECT |
+| Select: apre la mappa generale | Q | Select/Back (pulsante 8) | SELECT |
+| B: chiude il menu o la scheda dell'area | B | B (pulsante 1) | B / Chiudi |
+| Movimento e azione | Frecce/WASD; Invio/Spazio | Stick/D-pad; A (pulsante 0) | Joystick; A |
 | Sezioni del menu | Frecce | D-pad | Tocca la sezione |
 
-Il menu contiene sezioni provvisorie, Musiche e Opzioni. In Opzioni, **Full Spectrum** (predefinito) include le letture adulte/sconce; **Sci-Fi/Filosofico** le filtra. La preferenza è salvata nel browser. Select è disponibile fuori dal menu: vicino a un oggetto mostra una lettura e la relativa nota tecnica, altrimenti mostra la scheda dell'area. I pulsanti gamepad usano la mappatura standard del browser; movimento e azione con gamepad non sono ancora implementati.
+In Opzioni, **Full Spectrum** (predefinito) include le letture adulte/sconce; **Sci-Fi/Filosofico** le filtra. La preferenza è salvata nel browser. I pulsanti gamepad usano la mappatura standard del browser.
 
 ### Mappa e minimappa
 
 La minimappa nell'HUD segue la posizione in spazio e su Urania; il pulsante alterna le viste completa, ridotta e nascosta. **Start → Mappa** apre la mappa vettoriale: tocca un universo, sistema o pianeta per esplorarlo, oppure seleziona un elemento e imposta un waypoint. Con la tastiera usa Tab, frecce e Invio; il pulsante Indietro risale di livello. La mappa e la minimappa condividono progressi e rotta, salvati localmente nel browser.
 
-La scansione vicino a Urania e l'atterraggio aggiornano le percentuali, aggregate a partire dai pianeti. Gli altri dati di esplorazione, sistemi, pianeti e wormhole sono dimostrativi: il waypoint è solo cartografico e non avvia salti o viaggi. Le scale universo e micro sono predisposte per scene future.
+La scansione vicino a un pianeta e l'atterraggio aggiornano le percentuali, aggregate a partire dai pianeti. Dalla mappa scegli un pianeta e premi **Esplora pianeta** per raggiungerne l'orbita. Il waypoint rimane cartografico; wormhole e scale universo e micro sono dimostrativi.
 
 ### Interazioni ambientali
 
@@ -50,7 +52,7 @@ In **Start → Atlante** è disponibile l'anteprima di tutte le creature, con mi
 
 La musica prova ad avviarsi automaticamente all'apertura. Se il browser blocca l'audio automatico, tocca lo schermo o premi un tasto per avviarla. In **Start → Musiche** puoi disattivarla, riattivarla e scegliere una traccia; la modalità automatica segue la scena. I cambi usano una dissolvenza incrociata di 1,5 secondi. Attualmente spazio e superficie usano `calm`; l'interfaccia del direttore prevede anche `orbit` → `calm`, `multiverse`/`wormhole` → `exploratory`, `battle` → `aggressive` e `chase`/`high-entropy` → `fast`. Questi ultimi stati non sono ancora presenti nel gioco e dovranno chiamare `AudioDirector.setContext` quando saranno implementati.
 
-Senza risorse audio, il sequencer Web Audio genera quattro composizioni deterministiche di circa tre minuti, con sezioni, modulazioni e variazioni. Un eventuale URL `.ogg` o `.wav` può essere aggiunto a una traccia in `audio/playlist.ts`; se il caricamento fallisce viene segnalato e usato il sequencer. Dopo la fine del file esterno prosegue il sequencer. Non sono inclusi file audio.
+Senza risorse audio, il sequencer Web Audio genera dieci composizioni deterministiche di circa tre minuti, inclusa `psy_trance`, con sezioni, modulazioni e variazioni. Un eventuale URL `.ogg` o `.wav` può essere aggiunto a una traccia in `audio/playlist.ts`; se il caricamento fallisce viene segnalato e usato il sequencer. Dopo la fine del file esterno prosegue il sequencer. Non sono inclusi file audio.
 
 I sorgenti TypeScript sono in `audio/`; i file JavaScript generati sono inclusi per giocare senza build. Dopo aver modificato i sorgenti, esegui `npm install` e `npm run build:audio` per rigenerarli.
 

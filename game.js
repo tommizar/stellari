@@ -1,6 +1,7 @@
 import { findNearbyInteractable, resolveInteraction } from "./world/generated/interactions.js";
 import { createNavigationData, restoreNavigationData } from "./world/generated/navigation.js";
 import { MULTIVERSE } from "./world/generated/navigationData.js";
+import { createProgression, restoreProgression } from "./world/space.js";
 
 export const SPACE = { width: 1600, height: 1000, planet: { x: 800, y: 500, radius: 62 } };
 export const TILE = 32;
@@ -75,6 +76,7 @@ export function newGame() {
     lastInteraction: null,
     navigation: createNavigationData(),
     location: { universeId: "primaria", systemId: "sistema-urania", planetId: "urania" },
+    progression: createProgression(),
   };
 }
 
@@ -130,7 +132,7 @@ export function actionHint(state) {
   if (state.scene === "space") {
     return distance(state.space, SPACE.planet) <= SPACE.planet.radius + 45
       ? `Premi A per atterrare su ${planetName}`
-      : `Raggiungi ${planetName} con il joystick`;
+      : `Raggiungi ${planetName} o spara agli asteroidi con A`;
   }
   if (distance(state.player, SHIP) <= 55) return "Premi A vicino alla navicella per ripartire";
   if (findNearbyInteractable(planetName, state.player)) return "Premi A per esaminare ciò che ti circonda";
@@ -168,6 +170,8 @@ export function restoreGame(value) {
   if (!value || !["space", "planet"].includes(value.scene)) return null;
   const navigation = restoreNavigationData(value.navigation);
   if (!navigation) return null;
+  const progression = restoreProgression(value.progression);
+  if (!progression) return null;
   const validPoint = point => point && Number.isFinite(point.x) && Number.isFinite(point.y);
   if (!validPoint(value.space) || !validPoint(value.player) ||
       value.space.x < 12 || value.space.x > SPACE.width - 12 ||
@@ -185,5 +189,6 @@ export function restoreGame(value) {
     lastInteraction: null,
     navigation,
     location: { ...locationValue },
+    progression,
   };
 }

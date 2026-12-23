@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { SPACE, SHIP, actionHint, canWalk, findLocation, getPlanetEnvironment, getPlanetVisual, getUniverseVisual, interact, inspectNearby, move, newGame, restoreGame, setDestination } from "../game.js";
 import { INTERACTABLE_NODES, createInteractionResolver } from "../world/generated/interactions.js";
 import { MULTIVERSE } from "../world/generated/navigationData.js";
+import { ASTEROIDS, fireAtAsteroid, installModule, shipStats } from "../world/space.js";
 
 test("Urania is reachable and entering and leaving it preserves the journey", () => {
   const state = newGame();
@@ -62,6 +63,37 @@ test("restores valid progress and rejects invalid locations", () => {
   state.player = { x: -10, y: -10 };
   assert.equal(restoreGame(state), null);
   assert.equal(restoreGame(null), null);
+});
+
+test("legacy saves gain empty progression without losing navigation, while corrupted progress is rejected", () => {
+  const state = newGame();
+  state.navigation.progress.urania = { scanned: true, visited: true, creaturesDiscovered: false, anomaliesAnalyzed: false };
+  const old = JSON.parse(JSON.stringify(state));
+  delete old.progression;
+  const restored = restoreGame(old);
+  assert.deepEqual(restored.navigation, state.navigation);
+  assert.deepEqual(restored.progression, state.progression);
+  assert.equal(Object.hasOwn(old, "progression"), false);
+  restored.progression.inventory.field_shards = -1;
+  assert.equal(restoreGame(restored), null);
+});
+
+test("asteroids require two aimed hits, reward only once and fund modules", () => {
+  const state = newGame();
+  const asteroid = ASTEROIDS[0];
+  state.space = { x: asteroid.x + 100, y: asteroid.y };
+  state.facing = { x: -1, y: 0 };
+  assert.equal(fireAtAsteroid(state).destroyed, false);
+  assert.equal(state.progression.inventory.field_shards, 0);
+  assert.equal(fireAtAsteroid(state).destroyed, true);
+  assert.equal(state.progression.inventory.field_shards, 1);
+  assert.equal(fireAtAsteroid(state), null);
+  assert.equal(installModule(state.progression, "coherence"), false);
+  state.progression.inventory.field_shards++;
+  assert.equal(installModule(state.progression, "coherence"), true);
+  assert.equal(shipStats(state.progression).Coerenza, 110);
+  assert.equal(installModule(state.progression, "coherence"), false);
+  assert.deepEqual(restoreGame(JSON.parse(JSON.stringify(state))).progression, state.progression);
 });
 
 test("interaction resolver filters crude lines and avoids repeating a variant", () => {

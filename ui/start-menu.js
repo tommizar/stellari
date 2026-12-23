@@ -36,6 +36,10 @@ export function createStartMenu({ root, tabs, panel, heading, closeButton, docum
     isOpen: () => !root.hidden,
     toggle: () => root.hidden ? open() : close(),
     close,
+    openSection(index) {
+      if (root.hidden) open();
+      select(index, true);
+    },
     navigate: direction => select(selected + direction, true),
     handleKey(event) {
       if (event.key !== "Tab" && event.target?.closest("select, input, [data-map-navigation]")) return;

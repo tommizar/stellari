@@ -48,6 +48,7 @@
         <span>FRECCE / WASD<br>INVIO = AZIONE</span>
       </div>
       <div class="action-area">
+        <button id="back" class="back-button" type="button" aria-label="Indietro">B</button>
         <button id="action" class="action-button" type="button" aria-label="Azione">A</button>
         <span class="control-label">AZIONE</span>
       </div>
@@ -113,6 +114,12 @@
           <p id="atlas-status" role="status"></p>
           <div id="atlas-list" class="atlas-list" aria-label="Creature del catalogo"></div>
         </div>
+        <div id="ship-controls" hidden>
+          <p id="ship-telemetry" role="status"></p>
+          <p id="ship-inventory"></p>
+          <div id="ship-grid" class="ship-grid" aria-label="Moduli navicella"></div>
+          <p>I moduli si installano usando i materiali raccolti dagli asteroidi.</p>
+        </div>
         <div id="music-controls" class="music-controls" hidden>
           <label for="music-track">Traccia</label>
           <select id="music-track">
@@ -121,6 +128,12 @@
             <option value="exploratory">Orizzonti Quantici — exploratory</option>
             <option value="aggressive">Convergenza — aggressive</option>
             <option value="fast">Entropia — fast</option>
+            <option value="psy_trance">Transito Psichedelico — psy trance</option>
+            <option value="nebula">Nebulosa Lenta</option>
+            <option value="crystalline">Risonanza di Cristallo</option>
+            <option value="noctis">Ombre di Noctis</option>
+            <option value="discovery">Segnali Lontani</option>
+            <option value="orbit">Anelli Orbitali</option>
           </select>
           <button id="music-toggle" type="button">Attiva musica</button>
           <p id="music-status" role="status" aria-live="polite">Avvio della musica...</p>

@@ -1,10 +1,11 @@
-import { SPACE, TILE, MAP, SHIP, actionHint, findLocation, getPlanetVisual, getPlanetEnvironment, getUniverseVisual, interact, inspectNearby, move, newGame, restoreGame, setDestination } from "./game.js";
-import { createGamepadInput } from "./input/gamepad.js";
+import { SPACE, TILE, MAP, SHIP, actionHint, findLocation, getPlanetVisual, getPlanetEnvironment, getUniverseVisual, interact, move, newGame, restoreGame, setDestination } from "./game.js";
+import { createGamepadInput, gamepadDirection } from "./input/gamepad.js";
+import { ASTEROIDS, SHIP_MODULES, fireAtAsteroid, installModule, shipStats } from "./world/space.js";
 import { createStartMenu } from "./ui/start-menu.js";
 import { createAtlas } from "./ui/atlas.js";
 import { ContextMinimap } from "./ui/ContextMinimap.js";
 import { MultiverseMapOverlay } from "./ui/MultiverseMapOverlay.js";
-import { NavigationStore } from "./world/generated/navigation.js";
+import { NavigationStore, explorationPercent } from "./world/generated/navigation.js";
 import { AudioDirector, trackForMood } from "./audio/generated/playlist.js";
 import { AudioController } from "./audio/generated/AudioController.js";
 import { AutoMusic } from "./audio/generated/autoMusic.js";
@@ -29,6 +30,10 @@ const interactionControls = document.querySelector("#interaction-controls");
 const interactionTone = document.querySelector("#interaction-tone");
 const atlasControls = document.querySelector("#atlas-controls");
 const mapControls = document.querySelector("#map-controls");
+const shipControls = document.querySelector("#ship-controls");
+const shipGrid = document.querySelector("#ship-grid");
+const shipTelemetry = document.querySelector("#ship-telemetry");
+const shipInventory = document.querySelector("#ship-inventory");
 const atlas = createAtlas({ document, root: atlasControls });
 const saveKey = "stellari-prototipo-v1";
 let state = newGame();
@@ -37,6 +42,15 @@ let dirty = false;
 let musicState = "disabled";
 let musicError = null;
 let audioWarning = "";
+let asteroidFlash = null;
+let shotFlash = 0;
+let scanMessage = "";
+const materialNames = {
+  field_shards: "Frammenti di campo",
+  entropy_cores: "Nuclei entropici",
+  phase_coils: "Bobine di fase",
+  bio_flux: "Bioflusso",
+};
 const audioPlayer = new AudioController((message, error) => {
   console.warn(message, error);
   audioWarning = message;
@@ -221,14 +235,51 @@ joystick.addEventListener("lostpointercapture", event => {
 function doAction() {
   if (menu.isOpen()) return;
   if (interact(state, interactionTone.value)) {
+    scanMessage = "";
     if (state.lastInteraction) areaCard.hidden = false;
     updateNavigation();
     markChanged();
     updateLabels();
     audioDirector.setContext(state.scene).then(updateMusicStatus).catch(audioError);
+  } else if (state.scene === "space") {
+    shotFlash = performance.now() + 180;
+    const hit = fireAtAsteroid(state);
+    if (hit) {
+      asteroidFlash = { id: hit.asteroid.id, until: performance.now() + 250 };
+      scanMessage = hit.destroyed
+        ? `Raccolto: ${materialNames[hit.asteroid.material]}`
+        : "Impatto: il minerale si sta fratturando.";
+      areaCard.hidden = false;
+      markChanged();
+    }
   }
 }
 actionButton.addEventListener("click", doAction);
+
+function renderShip() {
+  const stats = shipStats(state.progression);
+  shipTelemetry.textContent = Object.entries(stats).map(([name, value]) => `${name}: ${value}`).join(" · ");
+  shipInventory.textContent = Object.entries(state.progression.inventory)
+    .map(([id, count]) => `${materialNames[id]}: ${count}`).join(" · ");
+  const items = SHIP_MODULES.map(module => {
+    const button = document.createElement("button");
+    const installed = state.progression.modules.includes(module.id);
+    button.type = "button";
+    button.textContent = `${module.name} · ${module.stat} ${module.delta > 0 ? "+" : ""}${module.delta} · ${installed ? "installato" : `${module.cost} ${materialNames[module.material]}`}`;
+    button.disabled = installed || state.progression.inventory[module.material] < module.cost;
+    button.addEventListener("click", () => {
+      if (!installModule(state.progression, module.id)) return;
+      markChanged();
+      renderShip();
+    });
+    return button;
+  });
+  const center = document.createElement("div");
+  center.className = "ship-center";
+  center.textContent = "NAVICELLA";
+  items.splice(4, 0, center);
+  shipGrid.replaceChildren(...items);
+}
 
 const menu = createStartMenu({
   root: document.querySelector("#start-menu"),
@@ -242,7 +293,9 @@ const menu = createStartMenu({
     atlasControls.hidden = index !== 1;
     musicControls.hidden = index !== 3;
     interactionControls.hidden = index !== 4;
-    document.querySelector("#menu-placeholder").hidden = index === 0 || index === 1 || index === 3 || index === 4;
+    shipControls.hidden = index !== 2;
+    document.querySelector("#menu-placeholder").hidden = true;
+    if (index === 2) renderShip();
   },
   onOpen() {
     keys.clear();
@@ -251,19 +304,12 @@ const menu = createStartMenu({
   },
 });
 
-function toggleAreaCard() {
-  if (menu.isOpen()) return;
-  if (inspectNearby(state, interactionTone.value)) {
-    areaCard.hidden = false;
-    updateLabels();
-    return;
-  }
-  areaCard.hidden = !areaCard.hidden;
-  updateLabels();
-}
-
 document.querySelector("#start").addEventListener("click", menu.toggle);
-document.querySelector("#select").addEventListener("click", toggleAreaCard);
+document.querySelector("#select").addEventListener("click", () => menu.openSection(0));
+document.querySelector("#back").addEventListener("click", () => {
+  if (menu.isOpen()) menu.close();
+  else areaCard.hidden = true;
+});
 interactionTone.addEventListener("change", () => {
   try {
     localStorage.setItem("stellari-interaction-tone", interactionTone.value);
@@ -288,10 +334,16 @@ window.addEventListener("keydown", event => {
     event.preventDefault();
     if (!event.repeat) menu.toggle();
   } else if (menu.isOpen()) {
-    menu.handleKey(event);
+    if (key === "b") {
+      event.preventDefault();
+      menu.close();
+    } else menu.handleKey(event);
   } else if (key === "q") {
     event.preventDefault();
-    if (!event.repeat) toggleAreaCard();
+    if (!event.repeat) menu.openSection(0);
+  } else if (key === "b") {
+    event.preventDefault();
+    areaCard.hidden = true;
   } else if (movementKeys.has(key)) {
     event.preventDefault();
     keys.add(key);
@@ -327,7 +379,7 @@ function updateLabels() {
   if (!areaCard.hidden) {
     const place = state.scene === "space" ? `Settore ${planetName} · Spazio` : `${planetName} · Superficie`;
     const reading = state.lastInteraction;
-    areaCard.textContent = reading
+    areaCard.textContent = state.scene === "space" && scanMessage ? scanMessage : reading
       ? `${reading.line} — ${reading.technicalNote}`
       : `${place} — ${text}`;
   }
@@ -382,6 +434,22 @@ function drawSpace() {
     const y = (i * 317 + (i % 7) * 67) % SPACE.height - cam.y;
     pixelRect(x, y, i % 9 === 0 ? 3 : 2, i % 9 === 0 ? 3 : 2, i % 4 === 0 ? visual.spaceLight : `hsl(${visual.complement} 28% 40%)`);
   }
+  for (const asteroid of ASTEROIDS) {
+    if ((state.progression.asteroidDamage[asteroid.id] ?? 0) >= 2) continue;
+    const x = asteroid.x - cam.x, y = asteroid.y - cam.y;
+    ctx.fillStyle = asteroidFlash?.id === asteroid.id && performance.now() < asteroidFlash.until ? "#fff3c0" : "#786d80";
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const angle = i * Math.PI / 4;
+      const radius = asteroid.radius * (i % 2 ? .82 : 1);
+      if (i === 0) ctx.moveTo(x + radius, y);
+      else ctx.lineTo(x + Math.cos(angle) * radius, y + Math.sin(angle) * radius);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = "#c8b7ae";
+    ctx.fillRect(x - 5, y - 4, 5, 5);
+  }
   for (let i = 0; i < 7; i++) {
     const ax = ((i * 233 + visual.hue * 3) % 1500) - cam.x * .55;
     const ay = ((i * 149 + 120) % 850) - cam.y * .55;
@@ -430,7 +498,16 @@ function drawSpace() {
   ctx.fillStyle = "#d8efd1";
   ctx.font = "bold 12px monospace";
   ctx.textAlign = "center";
-  ctx.fillText((location?.planet.name ?? "URANIA").toUpperCase(), x, y - 78);
+  const percent = location ? explorationPercent(location.planet, state.navigation) : 0;
+  ctx.fillText(`${(location?.planet.name ?? "URANIA").toUpperCase()} · ${percent}% · ${location?.planet.biome ?? ""}`, x, y - 78);
+  if (performance.now() < shotFlash) {
+    ctx.strokeStyle = "#a9f7f0";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(state.space.x - cam.x, state.space.y - cam.y);
+    ctx.lineTo(state.space.x - cam.x + state.facing.x * 190, state.space.y - cam.y + state.facing.y * 190);
+    ctx.stroke();
+  }
   drawShip(state.space.x - cam.x, state.space.y - cam.y, state.facing);
 }
 
@@ -445,8 +522,8 @@ function drawPlanet() {
       const x = col * TILE - cam.x;
       const y = rowIndex * TILE - cam.y;
       if (x < -TILE || x > canvas.width || y < -TILE || y > canvas.height) return;
-      pixelRect(x, y, TILE, TILE, (rowIndex + col) % 2 ? visual.surface : visual.surfaceAlt);
-      pixelRect(x + 4, y + 21, 3, 3, visual.land);
+      pixelRect(x, y, TILE, TILE, visual.surface);
+      if ((rowIndex * 17 + col * 31 + environment.seed) % 5 === 0) pixelRect(x + 4, y + 21, 3, 3, visual.land);
       if (tile === "~") {
         pixelRect(x, y, TILE, TILE, `hsl(${visual.complement} 45% 34%)`);
         pixelRect(x + 5, y + 9, 12, 2, visual.spaceLight);
@@ -526,18 +603,22 @@ function frame(timestamp) {
   const seconds = lastFrame === undefined ? 0 : (timestamp - lastFrame) / 1000;
   lastFrame = timestamp;
   if (menu.isOpen()) atlas.tick(timestamp);
-  const gamepadButtons = gamepadInput(navigator.getGamepads ? navigator.getGamepads() : []);
+  const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+  const gamepadButtons = gamepadInput(pads);
   if (gamepadButtons.has(9)) menu.toggle();
   else if (menu.isOpen()) {
     if (gamepadButtons.has(1)) menu.close();
     else if (gamepadButtons.has(12) || gamepadButtons.has(14)) menu.navigate(-1);
     else if (gamepadButtons.has(13) || gamepadButtons.has(15)) menu.navigate(1);
-  } else if (gamepadButtons.has(8)) toggleAreaCard();
+  } else if (gamepadButtons.has(8)) menu.openSection(0);
+  else if (gamepadButtons.has(0)) doAction();
+  else if (gamepadButtons.has(1)) areaCard.hidden = true;
   const keyInput = {
     x: Number(keys.has("arrowright") || keys.has("d")) - Number(keys.has("arrowleft") || keys.has("a")),
     y: Number(keys.has("arrowdown") || keys.has("s")) - Number(keys.has("arrowup") || keys.has("w")),
   };
-  const direction = input.x || input.y ? input : keyInput;
+  const padInput = gamepadDirection(pads);
+  const direction = input.x || input.y ? input : keyInput.x || keyInput.y ? keyInput : padInput;
   if (!menu.isOpen() && move(state, direction, seconds)) markChanged();
   updateNavigation();
   minimap.tick(timestamp);

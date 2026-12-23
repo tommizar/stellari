@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createStartMenu } from "../ui/start-menu.js";
-import { createGamepadInput } from "../input/gamepad.js";
+import { createGamepadInput, gamepadDirection } from "../input/gamepad.js";
 
 test("Start menu opens, navigates, closes and restores focus", () => {
   const document = { activeElement: null };
@@ -47,6 +47,17 @@ test("Start menu opens, navigates, closes and restores focus", () => {
   assert.equal(document.activeElement, tabs[4]);
   menu.toggle();
   assert.equal(menu.isOpen(), false);
+});
+
+test("gamepad supports action, analog movement, deadzone and D-pad", () => {
+  const read = createGamepadInput();
+  const pad = { mapping: "standard", buttons: Array.from({ length: 16 }, () => ({ pressed: false })), axes: [.4, -.5] };
+  pad.buttons[0].pressed = true;
+  assert.ok(read([pad]).has(0));
+  assert.deepEqual(gamepadDirection([pad]), { x: .4, y: -.5 });
+  pad.axes = [.1, 0];
+  pad.buttons[15].pressed = true;
+  assert.deepEqual(gamepadDirection([pad]), { x: 1, y: 0 });
 });
 
 test("standard gamepad buttons trigger only on a new press", () => {

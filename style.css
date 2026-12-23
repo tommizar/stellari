@@ -138,6 +138,10 @@ canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%
 .map-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 12px; }
 .map-toolbar button:disabled { opacity: .5; cursor: default; }
 .map-toolbar span { overflow-wrap: anywhere; }
+.ship-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.ship-grid button { min-height: 65px; font-size: 11px; overflow-wrap: anywhere; }
+.ship-grid button:disabled { opacity: .6; cursor: default; }
+.ship-center { display: grid; place-items: center; border: 1px solid #82aca7; color: #b7ee99; text-align: center; }
 .multiverse-svg { display: block; width: 100%; margin: 10px 0; border: 1px solid #678d9a; border-radius: 8px; image-rendering: auto; touch-action: manipulation; }
 .map-marker-label { fill: #eef7f2; font: 19px system-ui, sans-serif; paint-order: stroke; stroke: #16263d; stroke-width: 3px; stroke-linejoin: round; }
 .map-marker.interactive { cursor: pointer; outline: none; }
@@ -176,6 +180,7 @@ canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%
   -webkit-user-select: none;
 }
 .joystick-area, .action-area { display: grid; justify-items: center; gap: 5px; }
+.back-button { padding: 3px 12px; border: 1px solid #ffc691; border-radius: 12px; background: #263c43; color: #fff3d4; }
 .joystick {
   width: 116px;
   height: 116px;
