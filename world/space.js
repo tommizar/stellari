@@ -1,3 +1,5 @@
+import { MULTIVERSE } from "./generated/navigationData.js";
+
 export const MATERIALS = ["field_shards", "entropy_cores", "phase_coils", "bio_flux"];
 
 export const ASTEROIDS = [
@@ -20,7 +22,7 @@ export const ASTEROIDS = [
 ];
 
 export const SHIP_MODULES = [
-  { id: "coherence", name: "Stabilizzatore", material: "field_shards", cost: 2, stat: "Coerenza", delta: 10 },
+  { id: "coherence", name: "Iniettore di Antigravità", material: "field_shards", cost: 2, stat: "Coerenza", delta: 10 },
   { id: "flow", name: "Propulsore di fase", material: "phase_coils", cost: 2, stat: "Flusso", delta: 10 },
   { id: "entropy", name: "Schermo entropico", material: "entropy_cores", cost: 2, stat: "Entropia", delta: -10 },
   { id: "bio", name: "Filtro biologico", material: "bio_flux", cost: 2, stat: "Coerenza", delta: 5 },
@@ -30,11 +32,23 @@ export const SHIP_MODULES = [
   { id: "reserve", name: "Riserva vivente", material: "bio_flux", cost: 2, stat: "Flusso", delta: 5 },
 ];
 
+export function asteroidsForUniverse(universeId) {
+  const index = MULTIVERSE.universes.findIndex(item => item.id === universeId);
+  if (index < 0) throw new Error(`Universo sconosciuto: ${universeId}`);
+  return ASTEROIDS.map(asteroid => ({
+    ...asteroid,
+    damageId: index === 0 ? asteroid.id : `${universeId}:${asteroid.id}`,
+    x: index % 2 ? 1600 - asteroid.x : asteroid.x,
+    y: index >= 2 ? 1000 - asteroid.y : asteroid.y,
+  }));
+}
+
 export function createProgression() {
   return {
     inventory: Object.fromEntries(MATERIALS.map(id => [id, 0])),
     asteroidDamage: {},
     modules: [],
+    antigravityLevel: 0,
   };
 }
 
@@ -50,31 +64,36 @@ export function restoreProgression(value) {
     result.inventory[id] = value.inventory[id];
   }
   for (const [id, damage] of Object.entries(value.asteroidDamage)) {
-    if (!ASTEROIDS.some(asteroid => asteroid.id === id) || !Number.isInteger(damage) || damage < 1 || damage > 2) return null;
+    if (!MULTIVERSE.universes.some(universe => asteroidsForUniverse(universe.id).some(asteroid => asteroid.damageId === id)) ||
+        !Number.isInteger(damage) || damage < 1 || damage > 2) return null;
     result.asteroidDamage[id] = damage;
   }
   if (new Set(value.modules).size !== value.modules.length ||
       value.modules.some(id => !SHIP_MODULES.some(module => module.id === id))) return null;
   result.modules = [...value.modules];
+  const level = value.antigravityLevel === undefined ? (result.modules.includes("coherence") ? 1 : 0) : value.antigravityLevel;
+  if (!Number.isInteger(level) || level < 0 || level > 2 ||
+      (level > 0) !== result.modules.includes("coherence")) return null;
+  result.antigravityLevel = level;
   return result;
 }
 
 export function fireAtAsteroid(state) {
   const facingLength = Math.hypot(state.facing.x, state.facing.y);
   if (!facingLength) return null;
-  const target = ASTEROIDS.map(asteroid => {
+  const target = asteroidsForUniverse(state.location.universeId).map(asteroid => {
     const dx = asteroid.x - state.space.x;
     const dy = asteroid.y - state.space.y;
     return { asteroid, distance: Math.hypot(dx, dy), forward: (dx * state.facing.x + dy * state.facing.y) / facingLength };
   }).filter(({ asteroid, distance, forward }) =>
-    (state.progression.asteroidDamage[asteroid.id] ?? 0) < 2 &&
+    (state.progression.asteroidDamage[asteroid.damageId] ?? 0) < 2 &&
     distance <= 200 + asteroid.radius && forward > 0 &&
     Math.sqrt(Math.max(0, distance * distance - forward * forward)) <= asteroid.radius + 12)
     .sort((a, b) => a.distance - b.distance)[0];
   if (!target) return null;
   const { asteroid } = target;
-  const damage = (state.progression.asteroidDamage[asteroid.id] ?? 0) + 1;
-  state.progression.asteroidDamage[asteroid.id] = damage;
+  const damage = (state.progression.asteroidDamage[asteroid.damageId] ?? 0) + 1;
+  state.progression.asteroidDamage[asteroid.damageId] = damage;
   if (damage === 2) state.progression.inventory[asteroid.material]++;
   return { asteroid, destroyed: damage === 2 };
 }
@@ -84,6 +103,15 @@ export function installModule(progression, id) {
   if (!module || progression.modules.includes(id) || progression.inventory[module.material] < module.cost) return false;
   progression.inventory[module.material] -= module.cost;
   progression.modules.push(id);
+  if (id === "coherence") progression.antigravityLevel = 1;
+  return true;
+}
+
+export function upgradeAntigravity(progression) {
+  if (progression.antigravityLevel !== 1 || progression.inventory.phase_coils < 2 || progression.inventory.entropy_cores < 1) return false;
+  progression.inventory.phase_coils -= 2;
+  progression.inventory.entropy_cores -= 1;
+  progression.antigravityLevel = 2;
   return true;
 }
 

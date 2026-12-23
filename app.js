@@ -1,6 +1,9 @@
-import { SPACE, TILE, MAP, SHIP, actionHint, findLocation, getPlanetVisual, getPlanetEnvironment, getUniverseVisual, interact, move, newGame, restoreGame, setDestination } from "./game.js";
+import { SPACE, TILE, MAP, SHIP, actionHint, findLocation, getPlanetVisual, getPlanetEnvironment, getUniverseVisual, interact, move, newGame, restoreGame } from "./game.js";
 import { createGamepadInput, gamepadDirection } from "./input/gamepad.js";
-import { ASTEROIDS, SHIP_MODULES, fireAtAsteroid, installModule, shipStats } from "./world/space.js";
+import { SHIP_MODULES, asteroidsForUniverse, fireAtAsteroid, installModule, shipStats, upgradeAntigravity } from "./world/space.js";
+import { applyGravity, counterGravity, scanSpace, universeObjects, universeSurveyPercent } from "./world/universe.js";
+import { spaceReading } from "./world/scanner.js";
+import { createDialogue } from "./ui/dialogue.js";
 import { createStartMenu } from "./ui/start-menu.js";
 import { createAtlas } from "./ui/atlas.js";
 import { ContextMinimap } from "./ui/ContextMinimap.js";
@@ -20,7 +23,7 @@ const saveStatus = document.querySelector("#save-status");
 const joystick = document.querySelector("#joystick");
 const stick = document.querySelector("#stick");
 const actionButton = document.querySelector("#action");
-const areaCard = document.querySelector("#area-card");
+const dialogue = createDialogue(document.querySelector("#dialogue"));
 const musicControls = document.querySelector("#music-controls");
 const musicTrack = document.querySelector("#music-track");
 const musicToggle = document.querySelector("#music-toggle");
@@ -34,6 +37,9 @@ const shipControls = document.querySelector("#ship-controls");
 const shipGrid = document.querySelector("#ship-grid");
 const shipTelemetry = document.querySelector("#ship-telemetry");
 const shipInventory = document.querySelector("#ship-inventory");
+const shipUpgrade = document.querySelector("#ship-upgrade");
+const surveyStatus = document.querySelector("#survey-status");
+const menuTabs = document.querySelector(".menu-tabs");
 const atlas = createAtlas({ document, root: atlasControls });
 const saveKey = "stellari-prototipo-v1";
 let state = newGame();
@@ -44,7 +50,7 @@ let musicError = null;
 let audioWarning = "";
 let asteroidFlash = null;
 let shotFlash = 0;
-let scanMessage = "";
+let mapOnly = false;
 const materialNames = {
   field_shards: "Frammenti di campo",
   entropy_cores: "Nuclei entropici",
@@ -150,18 +156,7 @@ function markChanged() {
 
 const navigation = new NavigationStore(state.navigation);
 const minimap = new ContextMinimap({ root: document.querySelector("#context-minimap"), store: navigation });
-new MultiverseMapOverlay({
-  root: mapControls,
-  store: navigation,
-  onTravel(location) {
-    if (!setDestination(state, location)) return;
-    menu.close();
-    updateNavigation();
-    markChanged();
-    updateLabels();
-    audioDirector.setContext(state.scene).then(updateMusicStatus).catch(audioError);
-  },
-});
+new MultiverseMapOverlay({ root: mapControls, store: navigation });
 navigation.subscribe(markChanged);
 
 function updateNavigation() {
@@ -174,15 +169,12 @@ function updateNavigation() {
     ? { x: state.player.x / (MAP[0].length * TILE), y: state.player.y / (MAP.length * TILE) }
     : { x: state.space.x / SPACE.width, y: state.space.y / SPACE.height };
   navigation.setContext({
-    scale: planet ? "planet" : "system",
+    scale: planet ? "planet" : "universe",
     universeId,
     systemId,
     planetId,
     position,
   });
-  if (planet || Math.hypot(state.space.x - SPACE.planet.x, state.space.y - SPACE.planet.y) <= SPACE.planet.radius + 45) {
-    navigation.markPlanet(planetId, "scanned");
-  }
   if (planet) navigation.markPlanet(planetId, "visited");
 }
 
@@ -234,27 +226,60 @@ joystick.addEventListener("lostpointercapture", event => {
 
 function doAction() {
   if (menu.isOpen()) return;
+  if (dialogue.advance()) return;
   if (interact(state, interactionTone.value)) {
-    scanMessage = "";
-    if (state.lastInteraction) areaCard.hidden = false;
+    if (state.lastInteraction) {
+      const reading = state.lastInteraction;
+      dialogue.open(reading.nodeId?.includes("sign") ? "CARTELLO" : "LOG", [reading.line, reading.technicalNote]);
+    }
     updateNavigation();
     markChanged();
     updateLabels();
     audioDirector.setContext(state.scene).then(updateMusicStatus).catch(audioError);
-  } else if (state.scene === "space") {
-    shotFlash = performance.now() + 180;
-    const hit = fireAtAsteroid(state);
-    if (hit) {
-      asteroidFlash = { id: hit.asteroid.id, until: performance.now() + 250 };
-      scanMessage = hit.destroyed
-        ? `Raccolto: ${materialNames[hit.asteroid.material]}`
-        : "Impatto: il minerale si sta fratturando.";
-      areaCard.hidden = false;
-      markChanged();
-    }
   }
 }
 actionButton.addEventListener("click", doAction);
+
+function doScan() {
+  if (menu.isOpen() || dialogue.isOpen() || state.scene !== "space") return;
+  const object = scanSpace(state);
+  if (!object) {
+    dialogue.open("SCAN", ["Nessun oggetto nel raggio dello scanner."]);
+    return;
+  }
+  if (object.kind === "planet") navigation.markPlanet(object.id, "scanned");
+  const reading = spaceReading(object, interactionTone.value);
+  dialogue.open(reading.tag, reading.pages);
+  markChanged();
+}
+
+function doPulse() {
+  if (menu.isOpen() || dialogue.isOpen() || state.scene !== "space") return;
+  shotFlash = performance.now() + 180;
+  const result = counterGravity(state);
+  if (result) {
+    dialogue.open("LOG", [result.destroyed
+      ? "Curvatura annullata. Recuperati 2 nuclei entropici."
+      : `Curvatura ridotta: ${3 - result.hits} impulsi rimanenti.`]);
+    markChanged();
+    return;
+  }
+  const hole = universeObjects(state.location.universeId).find(item => item.kind === "black-hole");
+  if (Math.hypot(state.space.x - hole.x, state.space.y - hole.y) <= 250 &&
+      (state.spaceProgress.blackHoles[hole.id] ?? 0) < 3 &&
+      !state.progression.modules.includes("coherence")) {
+    dialogue.open("LOG", ["Serve l'Iniettore di Antigravità, installabile nelle Modifiche Navicella."]);
+    return;
+  }
+  const hit = fireAtAsteroid(state);
+  if (hit) {
+    asteroidFlash = { id: hit.asteroid.id, until: performance.now() + 250 };
+    dialogue.open("LOG", [hit.destroyed ? `Raccolto: ${materialNames[hit.asteroid.material]}` : "Impatto: il minerale si sta fratturando."]);
+    markChanged();
+  }
+}
+document.querySelector("#scan").addEventListener("click", doScan);
+document.querySelector("#pulse").addEventListener("click", doPulse);
 
 function renderShip() {
   const stats = shipStats(state.progression);
@@ -279,7 +304,15 @@ function renderShip() {
   center.textContent = "NAVICELLA";
   items.splice(4, 0, center);
   shipGrid.replaceChildren(...items);
+  const level = state.progression.antigravityLevel;
+  shipUpgrade.textContent = level === 2 ? "Iniettore antigravità · livello 2" : "Iniettore livello 2 · 2 bobine di fase + 1 nucleo entropico";
+  shipUpgrade.disabled = level !== 1 || state.progression.inventory.phase_coils < 2 || state.progression.inventory.entropy_cores < 1;
 }
+shipUpgrade.addEventListener("click", () => {
+  if (!upgradeAntigravity(state.progression)) return;
+  markChanged();
+  renderShip();
+});
 
 const menu = createStartMenu({
   root: document.querySelector("#start-menu"),
@@ -296,20 +329,56 @@ const menu = createStartMenu({
     shipControls.hidden = index !== 2;
     document.querySelector("#menu-placeholder").hidden = true;
     if (index === 2) renderShip();
+    if (index === 1) surveyStatus.textContent = `Rilievo ${navigation.universe().name}: ${universeSurveyPercent(state)}% · include l'annullamento del buco nero.`;
   },
   onOpen() {
     keys.clear();
     releaseStick();
-    areaCard.hidden = true;
+    dialogue.close();
   },
 });
 
-document.querySelector("#start").addEventListener("click", menu.toggle);
-document.querySelector("#select").addEventListener("click", () => menu.openSection(0));
-document.querySelector("#back").addEventListener("click", () => {
+function toggleOS() {
+  if (menu.isOpen() && !mapOnly) {
+    menu.close();
+    return;
+  }
   if (menu.isOpen()) menu.close();
-  else areaCard.hidden = true;
-});
+  mapOnly = false;
+  menuTabs.hidden = false;
+  menu.toggle();
+}
+
+function toggleMap() {
+  if (menu.isOpen() && mapOnly) {
+    menu.close();
+    mapOnly = false;
+    menuTabs.hidden = false;
+    return;
+  }
+  if (menu.isOpen()) menu.close();
+  mapOnly = true;
+  menuTabs.hidden = true;
+  menu.openSection(0);
+  mapControls.querySelector("[data-map-id]")?.focus();
+}
+
+function goBack() {
+  if (dialogue.isOpen()) dialogue.close();
+  else if (menu.isOpen()) {
+    const back = document.querySelector("#map-back");
+    if (!mapControls.hidden && !back.disabled) back.click();
+    else {
+      menu.close();
+      mapOnly = false;
+      menuTabs.hidden = false;
+    }
+  }
+}
+
+document.querySelector("#start").addEventListener("click", toggleOS);
+document.querySelector("#select").addEventListener("click", toggleMap);
+document.querySelector("#back").addEventListener("click", goBack);
 interactionTone.addEventListener("change", () => {
   try {
     localStorage.setItem("stellari-interaction-tone", interactionTone.value);
@@ -330,24 +399,27 @@ const gamepadInput = createGamepadInput();
 const movementKeys = new Set(["arrowleft", "arrowright", "arrowup", "arrowdown", "w", "a", "s", "d"]);
 window.addEventListener("keydown", event => {
   const key = event.key.toLowerCase();
-  if (key === "p" || key === "escape") {
+  if (key === "p") {
     event.preventDefault();
-    if (!event.repeat) menu.toggle();
-  } else if (menu.isOpen()) {
-    if (key === "b") {
-      event.preventDefault();
-      menu.close();
-    } else menu.handleKey(event);
+    if (!event.repeat) toggleOS();
+  } else if (key === "escape" || key === "backspace" || key === "b") {
+    event.preventDefault();
+    if (!event.repeat) goBack();
   } else if (key === "q") {
     event.preventDefault();
-    if (!event.repeat) menu.openSection(0);
-  } else if (key === "b") {
+    if (!event.repeat) toggleMap();
+  } else if (menu.isOpen()) {
+    menu.handleKey(event, { allowTabNavigation: !mapOnly });
+  } else if (key === "f") {
     event.preventDefault();
-    areaCard.hidden = true;
+    if (!event.repeat) doScan();
+  } else if (key === "x") {
+    event.preventDefault();
+    if (!event.repeat) doPulse();
   } else if (movementKeys.has(key)) {
     event.preventDefault();
     keys.add(key);
-  } else if ((key === "enter" || key === " ") && !event.target.closest("button")) {
+  } else if (key === "enter" || key === " ") {
     event.preventDefault();
     if (!event.repeat) doAction();
   }
@@ -376,13 +448,6 @@ function updateLabels() {
   viewLabel.textContent = state.scene === "space" ? `SETTORE ${planetName.toUpperCase()}` : `${planetName.toUpperCase()} · ${location?.planet.biome.toUpperCase() ?? "SUPERFICIE"}`;
   const text = actionHint(state);
   if (hint.textContent !== text) hint.textContent = text;
-  if (!areaCard.hidden) {
-    const place = state.scene === "space" ? `Settore ${planetName} · Spazio` : `${planetName} · Superficie`;
-    const reading = state.lastInteraction;
-    areaCard.textContent = state.scene === "space" && scanMessage ? scanMessage : reading
-      ? `${reading.line} — ${reading.technicalNote}`
-      : `${place} — ${text}`;
-  }
 }
 
 function pixelRect(x, y, width, height, color) {
@@ -390,13 +455,13 @@ function pixelRect(x, y, width, height, color) {
   ctx.fillRect(Math.round(x), Math.round(y), width, height);
 }
 
-function camera(position, width, height) {
+function camera(position, width, height, zoom = 1) {
   const axis = (coordinate, worldSize, viewSize) => worldSize < viewSize
     ? (worldSize - viewSize) / 2
     : Math.max(0, Math.min(worldSize - viewSize, coordinate - viewSize / 2));
   return {
-    x: axis(position.x, width, canvas.width),
-    y: axis(position.y, height, canvas.height),
+    x: axis(position.x, width, canvas.width / zoom),
+    y: axis(position.y, height, canvas.height / zoom),
   };
 }
 
@@ -417,7 +482,13 @@ function drawSpace() {
   const visual = getPlanetVisual(location?.planet.id ?? "urania");
   const universeVisual = getUniverseVisual(location?.universe.id ?? "primaria");
   pixelRect(0, 0, canvas.width, canvas.height, `hsl(${universeVisual.hue} 38% 8%)`);
-  const cam = camera(state.space, SPACE.width, SPACE.height);
+  const objects = universeObjects(state.location.universeId);
+  const closestPlanet = Math.min(...objects.filter(item => item.kind === "planet")
+    .map(item => Math.hypot(item.x - state.space.x, item.y - state.space.y)));
+  const zoom = Math.max(.85, Math.min(1.12, 1.12 - Math.max(0, closestPlanet - 100) / 1100));
+  const cam = camera(state.space, SPACE.width, SPACE.height, zoom);
+  ctx.save();
+  ctx.scale(zoom, zoom);
   ctx.save();
   ctx.globalAlpha = .14;
   ctx.fillStyle = universeVisual.nebula;
@@ -434,8 +505,8 @@ function drawSpace() {
     const y = (i * 317 + (i % 7) * 67) % SPACE.height - cam.y;
     pixelRect(x, y, i % 9 === 0 ? 3 : 2, i % 9 === 0 ? 3 : 2, i % 4 === 0 ? visual.spaceLight : `hsl(${visual.complement} 28% 40%)`);
   }
-  for (const asteroid of ASTEROIDS) {
-    if ((state.progression.asteroidDamage[asteroid.id] ?? 0) >= 2) continue;
+  for (const asteroid of asteroidsForUniverse(state.location.universeId)) {
+    if ((state.progression.asteroidDamage[asteroid.damageId] ?? 0) >= 2) continue;
     const x = asteroid.x - cam.x, y = asteroid.y - cam.y;
     ctx.fillStyle = asteroidFlash?.id === asteroid.id && performance.now() < asteroidFlash.until ? "#fff3c0" : "#786d80";
     ctx.beginPath();
@@ -475,31 +546,57 @@ function drawSpace() {
   ctx.ellipse(0, 0, 74, 23, 0, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
-  const x = SPACE.planet.x - cam.x;
-  const y = SPACE.planet.y - cam.y;
-  ctx.fillStyle = visual.space;
-  ctx.beginPath();
-  ctx.arc(x, y, SPACE.planet.radius + 5, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = visual.spaceLight;
-  ctx.beginPath();
-  ctx.arc(x, y, SPACE.planet.radius, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.save();
-  ctx.beginPath();
-  ctx.arc(x, y, SPACE.planet.radius - 3, 0, Math.PI * 2);
-  ctx.clip();
-  pixelRect(x - 54, y - 25, 45, 13, visual.land);
-  pixelRect(x - 32, y - 38, 42, 18, visual.land);
-  pixelRect(x + 12, y - 7, 45, 22, visual.land);
-  pixelRect(x - 22, y + 20, 50, 16, visual.land);
-  pixelRect(x - 42, y + 14, 22, 12, visual.land);
-  ctx.restore();
-  ctx.fillStyle = "#d8efd1";
-  ctx.font = "bold 12px monospace";
-  ctx.textAlign = "center";
-  const percent = location ? explorationPercent(location.planet, state.navigation) : 0;
-  ctx.fillText(`${(location?.planet.name ?? "URANIA").toUpperCase()} · ${percent}% · ${location?.planet.biome ?? ""}`, x, y - 78);
+  for (const object of objects) {
+    const x = object.x - cam.x, y = object.y - cam.y;
+    if (object.kind === "planet") {
+      const palette = getPlanetVisual(object.id);
+      ctx.fillStyle = palette.space;
+      ctx.beginPath(); ctx.arc(x, y, object.radius + 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = palette.spaceLight;
+      ctx.beginPath(); ctx.arc(x, y, object.radius, 0, Math.PI * 2); ctx.fill();
+      ctx.save();
+      ctx.beginPath(); ctx.arc(x, y, object.radius - 3, 0, Math.PI * 2); ctx.clip();
+      pixelRect(x - 54, y - 25, 45, 13, palette.land);
+      pixelRect(x - 32, y - 38, 42, 18, palette.land);
+      pixelRect(x + 12, y - 7, 45, 22, palette.land);
+      pixelRect(x - 22, y + 20, 50, 16, palette.land);
+      ctx.restore();
+      const planet = navigation.index.get(object.id);
+      const percent = explorationPercent(planet, state.navigation);
+      ctx.fillStyle = "#e9f5df";
+      ctx.font = "bold 12px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(`${object.name.toUpperCase()} · ${percent}% · ${object.biome}`, x, y - 78);
+      continue;
+    }
+    if (object.kind === "black-hole") {
+      const hits = state.spaceProgress.blackHoles[object.id] ?? 0;
+      ctx.strokeStyle = hits >= 3 ? "#91d7c7" : "#b58bda";
+      ctx.globalAlpha = hits >= 3 ? .35 : .65;
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(x, y, hits >= 3 ? 15 : 90 - hits * 20, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = hits >= 3 ? "#527e7f" : "#050711";
+      ctx.beginPath(); ctx.arc(x, y, hits >= 3 ? 8 : object.radius - hits * 6, 0, Math.PI * 2); ctx.fill();
+    } else if (object.kind === "wormhole") {
+      ctx.strokeStyle = "#c2aaff";
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(x, y, 34, 22, -.4, 0, Math.PI * 2); ctx.stroke();
+    } else if (object.kind === "nebula" || object.kind === "field") {
+      ctx.fillStyle = object.kind === "nebula" ? universeVisual.nebula : universeVisual.accent;
+      ctx.globalAlpha = .25;
+      ctx.beginPath(); ctx.ellipse(x, y, object.radius * 1.4, object.radius * .7, -.3, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 1;
+    } else {
+      ctx.fillStyle = object.kind === "station" ? "#f5cf88" : object.kind === "echo" ? "#a4dbef" : "#ff9ba5";
+      ctx.beginPath();
+      ctx.moveTo(x, y - 16); ctx.lineTo(x + 16, y); ctx.lineTo(x, y + 16); ctx.lineTo(x - 16, y); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = "#edf4dd";
+    ctx.font = "11px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(object.kind === "wormhole" ? `${object.name} · ATTIVO` : object.name, x, y - object.radius - 8);
+  }
   if (performance.now() < shotFlash) {
     ctx.strokeStyle = "#a9f7f0";
     ctx.lineWidth = 3;
@@ -509,6 +606,7 @@ function drawSpace() {
     ctx.stroke();
   }
   drawShip(state.space.x - cam.x, state.space.y - cam.y, state.facing);
+  ctx.restore();
 }
 
 function drawPlanet() {
@@ -605,21 +703,36 @@ function frame(timestamp) {
   if (menu.isOpen()) atlas.tick(timestamp);
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   const gamepadButtons = gamepadInput(pads);
-  if (gamepadButtons.has(9)) menu.toggle();
+  if (gamepadButtons.has(9)) toggleOS();
+  else if (gamepadButtons.has(8)) toggleMap();
   else if (menu.isOpen()) {
-    if (gamepadButtons.has(1)) menu.close();
-    else if (gamepadButtons.has(12) || gamepadButtons.has(14)) menu.navigate(-1);
+    if (gamepadButtons.has(1)) goBack();
+    else if (gamepadButtons.has(0)) document.activeElement?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    else if ((mapOnly || document.activeElement?.hasAttribute("data-map-navigation")) &&
+      [12, 13, 14, 15].some(index => gamepadButtons.has(index))) {
+      const active = document.activeElement;
+      if (!active?.hasAttribute("data-map-navigation")) mapControls.querySelector("[data-map-id]")?.focus();
+      else {
+        const key = gamepadButtons.has(12) ? "ArrowUp" : gamepadButtons.has(13) ? "ArrowDown" : gamepadButtons.has(14) ? "ArrowLeft" : "ArrowRight";
+        active.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+      }
+    } else if (gamepadButtons.has(12) || gamepadButtons.has(14)) menu.navigate(-1);
     else if (gamepadButtons.has(13) || gamepadButtons.has(15)) menu.navigate(1);
-  } else if (gamepadButtons.has(8)) menu.openSection(0);
-  else if (gamepadButtons.has(0)) doAction();
-  else if (gamepadButtons.has(1)) areaCard.hidden = true;
+  } else if (gamepadButtons.has(0)) doAction();
+  else if (gamepadButtons.has(1)) goBack();
+  else if (gamepadButtons.has(2)) doPulse();
+  else if (gamepadButtons.has(3)) doScan();
   const keyInput = {
     x: Number(keys.has("arrowright") || keys.has("d")) - Number(keys.has("arrowleft") || keys.has("a")),
     y: Number(keys.has("arrowdown") || keys.has("s")) - Number(keys.has("arrowup") || keys.has("w")),
   };
   const padInput = gamepadDirection(pads);
   const direction = input.x || input.y ? input : keyInput.x || keyInput.y ? keyInput : padInput;
-  if (!menu.isOpen() && move(state, direction, seconds)) markChanged();
+  if (!menu.isOpen() && !dialogue.isOpen()) {
+    const moved = move(state, direction, seconds);
+    const pulled = applyGravity(state, seconds);
+    if (moved || pulled) markChanged();
+  }
   updateNavigation();
   minimap.tick(timestamp);
   updateLabels();

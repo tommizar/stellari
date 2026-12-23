@@ -1,11 +1,12 @@
 import { explorationPercent, explorationState } from "../world/generated/navigation.js";
 import { mapBackground, mapMarker, svgElement } from "./map-art.js";
+import { universeObjects, UNIVERSE_SIZE } from "../world/universe.js";
 
 const stateLabel = { unexplored: "potenziale non eccitato", in_progress: "in esplorazione", complete: "completato" };
-const featureLabel = { wormhole: "Wormhole", station: "Stazione", anomaly: "Anomalia", field: "Regione di campo", poi: "Punto d'interesse", entropy: "Traccia entropica" };
+const featureLabel = { wormhole: "Wormhole", station: "Stazione", anomaly: "Anomalia", field: "Regione di campo", poi: "Punto d'interesse", entropy: "Traccia entropica", nebula: "Nebulosa", echo: "Eco", "black-hole": "Buco nero" };
 
 export class MultiverseMapOverlay {
-  constructor({ root, store, onTravel = () => {} }) {
+  constructor({ root, store }) {
     this.root = root;
     this.store = store;
     this.svg = root.querySelector("#multiverse-svg");
@@ -15,7 +16,6 @@ export class MultiverseMapOverlay {
     this.back = root.querySelector("#map-back");
     this.setRoute = root.querySelector("#map-set-route");
     this.clearRoute = root.querySelector("#map-clear-route");
-    this.travel = root.querySelector("#map-travel");
     this.path = [store.world];
     this.selected = store.world;
     this.back.addEventListener("click", () => {
@@ -26,13 +26,6 @@ export class MultiverseMapOverlay {
     });
     this.setRoute.addEventListener("click", () => store.setWaypoint(this.selected.id));
     this.clearRoute.addEventListener("click", () => store.setWaypoint(null));
-    this.travel?.addEventListener("click", () => {
-      if (this.selected.kind !== "planet") return;
-      const system = this.path.find(item => item.kind === "system");
-      const universe = this.path.find(item => item.kind === "universe");
-      if (!system || !universe) return;
-      onTravel({ universeId: universe.id, systemId: system.id, planetId: this.selected.id });
-    });
     store.subscribe(() => this.render());
     this.render();
   }
@@ -41,11 +34,10 @@ export class MultiverseMapOverlay {
     const node = this.path[this.path.length - 1];
     this.breadcrumb.textContent = this.path.map(item => item.name).join(" / ");
     this.back.disabled = this.path.length === 1;
-    this.setRoute.disabled = this.selected.id === this.store.world.id;
-    if (this.travel) this.travel.disabled = this.selected.kind !== "planet";
+    this.setRoute.disabled = this.selected.id === this.store.world.id || !this.store.index.has(this.selected.id);
     this.clearRoute.disabled = this.store.data.waypoint === null;
     const waypoint = this.store.data.waypoint && this.store.index.get(this.store.data.waypoint);
-    this.route.textContent = waypoint ? `Waypoint: ${waypoint.name} · rotta cartografica, salto non ancora disponibile` : "Nessun waypoint impostato.";
+    this.route.textContent = waypoint ? `Waypoint: ${waypoint.name} · rotta cartografica` : "Nessun waypoint impostato.";
     if (["multiverse", "universe", "system", "planet"].includes(this.selected.kind)) {
       const percent = explorationPercent(this.selected, this.store.data);
       this.details.textContent = `${this.selected.name} · ${percent}% · ${stateLabel[explorationState(percent)]}${this.selected.biome ? ` · ${this.selected.biome}` : ""}`;
@@ -67,8 +59,12 @@ export class MultiverseMapOverlay {
         svgElement("path", { d: "M 239 168 Q 318 99 393 158 T 490 157 M 236 210 Q 307 252 375 198 T 487 220", fill: "none", stroke: "#b6dfbc", "stroke-opacity": ".32", "stroke-width": "16" }),
       );
     }
-    const children = node.kind === "multiverse" ? node.universes : node.kind === "universe" ? node.systems : node.kind === "system" ? node.planets : [];
-    const features = node.kind === "multiverse" ? [] : node.features;
+    const mappedObjects = node.kind === "universe" ? universeObjects(node.id).map(object => ({
+      ...(object.kind === "planet" ? this.store.index.get(object.id) : object),
+      position: { x: object.x / UNIVERSE_SIZE.width, y: object.y / UNIVERSE_SIZE.height },
+    })) : [];
+    const children = node.kind === "multiverse" ? node.universes : node.kind === "universe" ? mappedObjects.filter(item => item.kind === "planet") : node.kind === "system" ? node.planets : [];
+    const features = node.kind === "multiverse" ? [] : node.kind === "universe" ? mappedObjects.filter(item => item.kind !== "planet") : node.features;
     const items = [...children, ...features];
     const context = this.store.getContext();
     const inCurrentView = (node.kind === "system" && node.id === context.systemId && context.scale === "system") ||

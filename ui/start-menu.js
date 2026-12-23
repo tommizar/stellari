@@ -41,12 +41,12 @@ export function createStartMenu({ root, tabs, panel, heading, closeButton, docum
       select(index, true);
     },
     navigate: direction => select(selected + direction, true),
-    handleKey(event) {
+    handleKey(event, { allowTabNavigation = true } = {}) {
       if (event.key !== "Tab" && event.target?.closest("select, input, [data-map-navigation]")) return;
-      if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      if (allowTabNavigation && (event.key === "ArrowLeft" || event.key === "ArrowUp")) {
         event.preventDefault();
         select(selected - 1, true);
-      } else if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      } else if (allowTabNavigation && (event.key === "ArrowRight" || event.key === "ArrowDown")) {
         event.preventDefault();
         select(selected + 1, true);
       } else if (event.key === "Tab") {

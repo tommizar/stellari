@@ -19,7 +19,11 @@
       <canvas id="game" width="640" height="360" aria-label="Spazio e pianeta Urania"></canvas>
       <div class="view-label" id="view-label">SETTORE URANIA</div>
       <div class="hint" id="hint" role="status" aria-live="polite"></div>
-      <div id="area-card" class="area-card" role="status" aria-live="polite" hidden></div>
+      <div id="dialogue" class="dialogue" role="status" aria-live="polite" hidden>
+        <strong data-dialogue-tag></strong>
+        <p data-dialogue-text></p>
+        <small data-dialogue-indicator></small>
+      </div>
       <aside id="context-minimap" class="context-minimap" aria-label="Minimappa contestuale">
         <div class="minimap-header">
           <strong id="minimap-title"></strong>
@@ -45,7 +49,11 @@
           <button id="select" type="button">SELECT</button>
           <button id="start" type="button">START</button>
         </div>
-        <span>FRECCE / WASD<br>INVIO = AZIONE</span>
+        <div class="system-controls">
+          <button id="scan" type="button">SCANNER</button>
+          <button id="pulse" type="button">IMPULSO</button>
+        </div>
+        <span>FRECCE / WASD · INVIO = A<br>F = SCANNER · X = IMPULSO</span>
       </div>
       <div class="action-area">
         <button id="back" class="back-button" type="button" aria-label="Indietro">B</button>
@@ -80,12 +88,12 @@
           <div class="map-toolbar">
             <button id="map-set-route" type="button">Imposta waypoint</button>
             <button id="map-clear-route" type="button">Rimuovi waypoint</button>
-            <button id="map-travel" type="button">Esplora pianeta</button>
           </div>
           <p id="map-route" role="status" aria-live="polite"></p>
-          <p>Seleziona un universo, un sistema e un pianeta, poi usa <strong>Esplora pianeta</strong> per raggiungerlo.</p>
+          <p>Consulta la mappa e pilota la navicella verso i pianeti; attraversa i varchi attivi per cambiare universo.</p>
         </div>
         <div id="atlas-controls" hidden>
+          <p id="survey-status"></p>
           <p>Anteprima del catalogo: incontri e catture non sono ancora implementati.</p>
           <div class="atlas-detail">
             <canvas id="atlas-preview" class="atlas-preview" width="128" height="128" role="img"></canvas>
@@ -118,6 +126,7 @@
           <p id="ship-telemetry" role="status"></p>
           <p id="ship-inventory"></p>
           <div id="ship-grid" class="ship-grid" aria-label="Moduli navicella"></div>
+          <button id="ship-upgrade" type="button">Potenzia iniettore</button>
           <p>I moduli si installano usando i materiali raccolti dagli asteroidi.</p>
         </div>
         <div id="music-controls" class="music-controls" hidden>

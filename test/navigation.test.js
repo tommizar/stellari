@@ -100,14 +100,14 @@ test("la navigazione da tastiera mantiene il focus dopo il drill-down e la selez
     const press = key => document.activeElement.listeners.keydown({ key, preventDefault() {}, stopPropagation() {} });
     markers()[0].focus();
     press("Enter");
-    assert.equal(document.activeElement.getAttribute("data-map-id"), "sistema-urania");
+    assert.equal(document.activeElement.getAttribute("data-map-id"), "urania");
     press("ArrowRight");
     press("ArrowRight");
-    assert.equal(document.activeElement.getAttribute("data-map-id"), "vortice-aurora");
+    assert.equal(document.activeElement.getAttribute("data-map-id"), "titano");
     press("Enter");
-    assert.equal(document.activeElement.getAttribute("data-map-id"), "vortice-aurora");
+    assert.equal(document.activeElement.getAttribute("data-map-id"), "titano-anomaly");
     elements["#map-set-route"].listeners.click();
-    assert.equal(store.data.waypoint, "vortice-aurora");
+    assert.equal(store.data.waypoint, "titano");
   } finally {
     globalThis.document = previousDocument;
   }

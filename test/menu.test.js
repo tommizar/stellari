@@ -36,6 +36,10 @@ test("Start menu opens, navigates, closes and restores focus", () => {
   assert.equal(heading.textContent, "Opzioni");
   assert.equal(panel.attributes["aria-labelledby"], tabs[4].id);
   assert.equal(tabs[4].attributes["aria-selected"], "true");
+  menu.openSection(0);
+  menu.handleKey({ key: "ArrowRight", preventDefault() {} }, { allowTabNavigation: false });
+  assert.equal(heading.textContent, "Mappa Multiverso");
+  menu.navigate(-1);
   let prevented = false;
   menu.handleKey({ key: "Tab", shiftKey: false, preventDefault: () => { prevented = true; } });
   assert.equal(prevented, true);

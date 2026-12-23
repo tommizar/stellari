@@ -2,6 +2,7 @@ import { findNearbyInteractable, resolveInteraction } from "./world/generated/in
 import { createNavigationData, restoreNavigationData } from "./world/generated/navigation.js";
 import { MULTIVERSE } from "./world/generated/navigationData.js";
 import { createProgression, restoreProgression } from "./world/space.js";
+import { createSpaceProgress, nearestSpaceObject, restoreSpaceProgress, universeObjects } from "./world/universe.js";
 
 export const SPACE = { width: 1600, height: 1000, planet: { x: 800, y: 500, radius: 62 } };
 export const TILE = 32;
@@ -77,6 +78,8 @@ export function newGame() {
     navigation: createNavigationData(),
     location: { universeId: "primaria", systemId: "sistema-urania", planetId: "urania" },
     progression: createProgression(),
+    spaceVersion: 1,
+    spaceProgress: createSpaceProgress(),
   };
 }
 
@@ -85,7 +88,8 @@ export function setDestination(state, location) {
   if (!resolved) return false;
   state.location = { universeId: resolved.universe.id, systemId: resolved.system.id, planetId: resolved.planet.id };
   state.scene = "space";
-  state.space = { x: 650, y: 500 };
+  const body = universeObjects(resolved.universe.id).find(item => item.id === resolved.planet.id);
+  state.space = { x: body.x - 150, y: body.y };
   state.player = { x: SHIP.x, y: SHIP.y + 38 };
   state.lastInteraction = null;
   return true;
@@ -130,9 +134,11 @@ export function actionHint(state) {
   const location = findLocation(state.location?.universeId, state.location?.systemId, state.location?.planetId);
   const planetName = location?.planet.name ?? "Urania";
   if (state.scene === "space") {
-    return distance(state.space, SPACE.planet) <= SPACE.planet.radius + 45
-      ? `Premi A per atterrare su ${planetName}`
-      : `Raggiungi ${planetName} o spara agli asteroidi con A`;
+    const object = nearestSpaceObject(state, 45);
+    if (object?.kind === "planet") return `Premi A per atterrare su ${object.name}`;
+    if (object?.kind === "wormhole") return `Premi A per attraversare ${object.name} · attivo`;
+    if (object?.kind === "station") return `Premi A per contattare ${object.name}`;
+    return "Naviga: Scanner per analizzare · Impulso per estrarre";
   }
   if (distance(state.player, SHIP) <= 55) return "Premi A vicino alla navicella per ripartire";
   if (findNearbyInteractable(planetName, state.player)) return "Premi A per esaminare ciò che ti circonda";
@@ -152,16 +158,33 @@ export function inspectNearby(state, preference = "full-spectrum") {
 export function interact(state, preference = "full-spectrum") {
   if (state.scene === "planet" && distance(state.player, SHIP) <= 55) {
     state.scene = "space";
-    state.space = { x: SPACE.planet.x - SPACE.planet.radius - 24, y: SPACE.planet.y };
+    const body = universeObjects(state.location.universeId).find(item => item.id === state.location.planetId);
+    state.space = { x: body.x - body.radius - 24, y: body.y };
     state.lastInteraction = null;
     return true;
   }
   if (inspectNearby(state, preference)) return true;
-  if (state.scene === "space" && distance(state.space, SPACE.planet) <= SPACE.planet.radius + 45) {
-    state.scene = "planet";
-    state.player = { x: SHIP.x, y: SHIP.y + 38 };
-    state.lastInteraction = null;
-    return true;
+  if (state.scene === "space") {
+    const object = nearestSpaceObject(state, 45);
+    if (object?.kind === "planet") {
+      state.location = { universeId: state.location.universeId, systemId: object.systemId, planetId: object.id };
+      state.scene = "planet";
+      state.player = { x: SHIP.x, y: SHIP.y + 38 };
+      state.lastInteraction = null;
+      return true;
+    }
+    if (object?.kind === "wormhole") {
+      const destination = MULTIVERSE.universes.find(item => item.id === object.destination);
+      const system = destination.systems[0], planet = system.planets[0];
+      state.location = { universeId: destination.id, systemId: system.id, planetId: planet.id };
+      state.space = { x: object.arrival === "east" ? 1380 : 220, y: 120 };
+      state.lastInteraction = { line: `Transito completato: ${destination.name}.`, technicalNote: "Il varco è stabile e non richiede moduli." };
+      return true;
+    }
+    if (object?.kind === "station") {
+      state.lastInteraction = { line: `${object.name}: collegamento radio stabilito.`, technicalNote: "La stazione trasmette su una banda di navigazione protetta." };
+      return true;
+    }
   }
   return false;
 }
@@ -172,6 +195,8 @@ export function restoreGame(value) {
   if (!navigation) return null;
   const progression = restoreProgression(value.progression);
   if (!progression) return null;
+  const spaceProgress = restoreSpaceProgress(value.spaceProgress);
+  if (!spaceProgress || (value.spaceVersion !== undefined && value.spaceVersion !== 1)) return null;
   const validPoint = point => point && Number.isFinite(point.x) && Number.isFinite(point.y);
   if (!validPoint(value.space) || !validPoint(value.player) ||
       value.space.x < 12 || value.space.x > SPACE.width - 12 ||
@@ -181,14 +206,22 @@ export function restoreGame(value) {
     ? value.facing : { x: 1, y: 0 };
   const locationValue = value.location ?? { universeId: "primaria", systemId: "sistema-urania", planetId: "urania" };
   if (!findLocation(locationValue.universeId, locationValue.systemId, locationValue.planetId)) return null;
+  const body = universeObjects(locationValue.universeId).find(item => item.id === locationValue.planetId);
+  const space = { ...value.space };
+  if (value.spaceVersion === undefined && value.scene === "space") {
+    space.x = clamp(space.x + body.x - SPACE.planet.x, 12, SPACE.width - 12);
+    space.y = clamp(space.y + body.y - SPACE.planet.y, 12, SPACE.height - 12);
+  }
   return {
     scene: value.scene,
-    space: { ...value.space },
+    space,
     player: { ...value.player },
     facing: { ...facing },
     lastInteraction: null,
     navigation,
     location: { ...locationValue },
     progression,
+    spaceVersion: 1,
+    spaceProgress,
   };
 }

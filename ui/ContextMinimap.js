@@ -1,5 +1,6 @@
 import { explorationPercent } from "../world/generated/navigation.js";
 import { mapBackground, mapMarker, svgElement } from "./map-art.js";
+import { universeObjects, UNIVERSE_SIZE } from "../world/universe.js";
 
 export class ContextMinimap {
   constructor({ root, store }) {
@@ -41,7 +42,10 @@ export class ContextMinimap {
     const layer = mapBackground(svg, "mini", 220, 124);
     let items;
     if (context.scale === "universe") {
-      items = [...store.universe().systems, ...store.universe().features];
+      items = universeObjects(context.universeId).map(object => ({
+        ...(object.kind === "planet" ? store.index.get(object.id) : object),
+        position: { x: object.x / UNIVERSE_SIZE.width, y: object.y / UNIVERSE_SIZE.height },
+      }));
     } else if (context.scale === "system") {
       items = [...store.system().planets, ...store.system().features];
       layer.append(svgElement("ellipse", { cx: 110, cy: 62, rx: 66, ry: 35, fill: "none", stroke: "#bcdcd8", "stroke-opacity": ".22", "stroke-dasharray": "3 5" }));
